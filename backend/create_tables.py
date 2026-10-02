@@ -1,4 +1,5 @@
-from backend.app import models
+from backend.app import models  # noqa: F401
+from backend.app import models_assistant  # noqa: F401  (Xu: Part B/C tables)
 from backend.app.database import Base, engine
 
 
