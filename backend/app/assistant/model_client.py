@@ -1,0 +1,118 @@
+"""Model runtime (Lab 1 Part B, 1 point).
+
+Every model call in this application goes through complete(messages, tools).
+Nothing else may talk to Ollama directly.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from typing import Any
+
+OLLAMA_URL = "http://localhost:11434/api/chat"
+DEFAULT_MODEL = "qwen3:4b"
+DEFAULT_TIMEOUT = 300
+
+_THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
+
+
+def _clean_content(text: str | None) -> str:
+    """Strip reasoning text that leaks into content.
+
+    Three observed shapes:
+      1. paired   <think>...</think>answer
+      2. orphan   reasoning...</think>answer   (qwen3 with think=false)
+      3. clean    answer
+    """
+    s = _THINK_RE.sub("", text or "")      
+    if "</think>" in s:                     
+        s = s.rsplit("</think>", 1)[1]
+    return s.strip()
+
+
+@dataclass
+class ToolCall:
+    name: str
+    arguments: dict[str, Any]
+
+
+@dataclass
+class ModelResponse:
+    content: str = ""
+    tool_calls: list[ToolCall] = field(default_factory=list)
+    raw: dict[str, Any] = field(default_factory=dict)
+
+
+class ModelClient:
+    """Interface the agent loop codes against."""
+
+    def complete(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]] | None = None,
+    ) -> ModelResponse:
+        raise NotImplementedError
+
+
+class OllamaClient(ModelClient):
+    def __init__(
+        self,
+        model: str = DEFAULT_MODEL,
+        url: str = OLLAMA_URL,
+        timeout: int = DEFAULT_TIMEOUT,
+        temperature: float = 0.0,
+    ) -> None:
+        self.model = model
+        self.url = url
+        self.timeout = timeout
+        self.temperature = temperature
+
+    def complete(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]] | None = None,
+    ) -> ModelResponse:
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "stream": False,
+            "think": False,  
+            "keep_alive": "30m", 
+            "options": {"temperature": self.temperature},
+        }
+        if tools:
+            payload["tools"] = tools
+
+        request = urllib.request.Request(
+            self.url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                body = json.loads(response.read().decode("utf-8"))
+        except (urllib.error.URLError, TimeoutError) as exc:
+            raise RuntimeError(f"Ollama call failed: {exc}") from exc
+
+        message = body.get("message", {}) or {}
+        
+        content = _clean_content(message.get("content")) 
+
+        calls: list[ToolCall] = []
+        for raw_call in message.get("tool_calls") or []:
+            function = raw_call.get("function", {}) or {}
+            arguments = function.get("arguments")
+            if isinstance(arguments, str):
+                try:
+                    arguments = json.loads(arguments)
+                except json.JSONDecodeError:
+                    arguments = {"__malformed__": arguments}
+            calls.append(
+                ToolCall(name=function.get("name", ""), arguments=arguments or {})
+            )
+
+        return ModelResponse(content=content, tool_calls=calls, raw=body)
