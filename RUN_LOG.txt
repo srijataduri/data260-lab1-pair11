@@ -1,0 +1,32 @@
+# RUN_LOG - Pair 11 Lab 1
+
+## 2026-10-01 (Xu)
+- cloned repo, created branch xu/assistant
+- scaffolded backend/app/assistant/, models_assistant.py, deps.py, fixtures
+## 2026-10-02 (Xu)
+- Verified Ollama tool calling with scripts/ollama_probe.py.
+- qwen3:8b unusable on this machine (8 GB RAM): 164s cold, 101s warm for a
+  two-token reply. Downgraded to qwen3:4b per the assignment's fallback row
+  (~8s warm). Reduced tool-call reliability acknowledged in the report.
+- model_client.py: DEFAULT_TIMEOUT 120 -> 300 (cold load exceeded 120s);
+  added "keep_alive": "30m" so the model stays resident between loop
+  iterations; added "think": false.
+- "think": false removes the separate `thinking` field but the model moves
+  its reasoning into `content`; measured saving only ~18% (eval_count
+  1493 -> 1303, 74s -> 61s). Kept it anyway.
+- Fixed reasoning leak in model_client.py (see AI_USE.md).
+- Probe now returns: content '' and
+  ToolCall(name='search_jobs', arguments={'category': 'internship',
+  'city': 'Sunnyvale'}).
+
+- Schema-only prompting: test 3 (CS event next month) returned NO CALL - model
+wrote prose instead of calling search_events, because it had no date anchor to
+resolve "next month". Added today's date and a "prefer a tool call over prose"
+rule to the system prompt. Logged as failure class "text where a call was
+required" for the Part C reliability table (before column).
+
+- Transcript 2 (remote data science) exposed an id-fidelity bug: tool output
+formatted rows as "1. id=17 | ..." and the model reported "ID 1" and mixed the
+salary from an adjacent row. Removed the leading list index, moved the id into
+"[job id 17]", and tightened the system prompt rule to forbid renumbering.
+Re-ran transcripts 1 and 2.

@@ -1,0 +1,9 @@
+# Case 2: remote_data_science
+# student_id=1  model=qwen3:4b  started=2026-10-02 14:21:05
+
+## Turn 1
+USER: Find a remote data science internship.
+[tool call 1] search_jobs({'remote': True, 'category': 'internship', 'title': 'data science'})
+[tool calls this run] 1
+ASSISTANT: Found 1 remote data science internship: [job id 1] Data Science Intern | Northline Analytics | Remote | $4,000/month (deadline 2026-12-25).
+(tool calls this turn: 1; hit ceiling: False)
