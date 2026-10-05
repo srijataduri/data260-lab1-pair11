@@ -1,16 +1,20 @@
 from fastapi import FastAPI
 
+from .auth import router as auth_router
 from .config import settings
 from .database import test_database_connection
 
 
 app = FastAPI(
-    title="DATA 260 Pair 11 Handshake",
+    title=settings.app_name,
     version="0.1.0",
+    description="Handshake-style recruiting platform for DATA 260 Pair 11.",
 )
 
+app.include_router(auth_router)
 
-@app.get("/health")
+
+@app.get("/health", tags=["system"])
 def health() -> dict:
     return {
         "status": "ok",
@@ -22,7 +26,9 @@ def health() -> dict:
     }
 
 
-@app.get("/db-test")
+@app.get("/db-test", tags=["system"])
 def database_test() -> dict:
     test_database_connection()
-    return {"database": "connected"}
+    return {
+        "database": "connected",
+    }
