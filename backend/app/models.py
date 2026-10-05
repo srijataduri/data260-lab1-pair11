@@ -113,50 +113,53 @@ class Application(Base):
         DateTime, default=datetime.utcnow, nullable=False
     )
 
-    class Event(Base):
-        __tablename__ = "events"
 
-        id: Mapped[int] = mapped_column(Integer, primary_key=True)
-        company_id: Mapped[int] = mapped_column(
-            ForeignKey("companies.id"), nullable=False, index=True
-        )
-        name: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
-        description: Mapped[str] = mapped_column(Text, nullable=False)
-        event_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
-        event_time: Mapped[str] = mapped_column(String(20), nullable=False)
-        location: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
-        eligibility: Mapped[str | None] = mapped_column(String(200))
-    
-    class EventRegistration(Base):
-        __tablename__ = "event_registrations"
+class Event(Base):
+    __tablename__ = "events"
 
-        __table_args__ = (
-            UniqueConstraint(
-                "student_id",
-                "event_id",
-                name="uq_student_event_registration",
-            ),
-        )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    company_id: Mapped[int] = mapped_column(
+        ForeignKey("companies.id"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    event_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    event_time: Mapped[str] = mapped_column(String(20), nullable=False)
+    location: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    eligibility: Mapped[str | None] = mapped_column(String(200))
 
-        id: Mapped[int] = mapped_column(Integer, primary_key=True)
-        student_id: Mapped[int] = mapped_column(
-            ForeignKey("students.id"), nullable=False, index=True
-        )
-        event_id: Mapped[int] = mapped_column(
-            ForeignKey("events.id"), nullable=False, index=True
-        )
-        registered_at: Mapped[datetime] = mapped_column(
-            DateTime, default=datetime.utcnow, nullable=False
-        )   
 
-    class StudentPreference(Base):
-        __tablename__ = "student_preferences"
+class EventRegistration(Base):
+    __tablename__ = "event_registrations"
 
-        id: Mapped[int] = mapped_column(Integer, primary_key=True)
-        student_id: Mapped[int] = mapped_column(
-            ForeignKey("students.id"), unique=True, nullable=False
-        )
-        preferred_cities: Mapped[str | None] = mapped_column(Text)
-        preferred_categories: Mapped[str | None] = mapped_column(Text)
-        preferred_skills: Mapped[str | None] = mapped_column(Text)
-        minimum_salary: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    __table_args__ = (
+        UniqueConstraint(
+            "student_id",
+            "event_id",
+            name="uq_student_event_registration",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    student_id: Mapped[int] = mapped_column(
+        ForeignKey("students.id"), nullable=False, index=True
+    )
+    event_id: Mapped[int] = mapped_column(
+        ForeignKey("events.id"), nullable=False, index=True
+    )
+    registered_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow, nullable=False
+    )
+
+
+class StudentPreference(Base):
+    __tablename__ = "student_preferences"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    student_id: Mapped[int] = mapped_column(
+        ForeignKey("students.id"), unique=True, nullable=False
+    )
+    preferred_cities: Mapped[str | None] = mapped_column(Text)
+    preferred_categories: Mapped[str | None] = mapped_column(Text)
+    preferred_skills: Mapped[str | None] = mapped_column(Text)
+    minimum_salary: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
