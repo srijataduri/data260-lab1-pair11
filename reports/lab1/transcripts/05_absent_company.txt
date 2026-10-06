@@ -1,0 +1,9 @@
+# Case 5: absent_company
+# student_id=1  model=qwen3:4b  started=2026-10-02 13:52:04
+
+## Turn 1
+USER: Do you have any openings at Vertex Dynamics?
+[tool call 1] search_jobs({'company': 'Vertex Dynamics'})
+[tool calls this run] 1
+ASSISTANT: No job postings match for Vertex Dynamics. Try relaxing the company filter (e.g., check spelling or try a different company name).
+(tool calls this turn: 1; hit ceiling: False)

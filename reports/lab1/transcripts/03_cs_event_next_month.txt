@@ -1,0 +1,12 @@
+# Case 3: cs_event_next_month
+# student_id=2  model=qwen3:4b  started=2026-10-02 14:22:14
+
+## Turn 1
+USER: Find an event for computer science students next month.
+[tool call 1] search_events({'major': 'Computer Science', 'date_from': '2026-11-01', 'date_to': '2026-11-30'})
+[tool calls this run] 1
+ASSISTANT: 3 events for Computer Science students next month:
+- [event id 1] Fall Career Fair #1 | Northline Analytics | 2026-11-01 17:30 | Santa Clara | eligibility: Open to Computer Science and Data Science students, all years.
+- [event id 3] Resume Workshop #3 | Northline Analytics | 2026-11-15 17:30 | Cupertino | eligibility: Open to Computer Science and Data Science students, all years.
+- [event id 5] Mock Interview Night #5 | Northline Analytics | 2026-11-29 17:30 | Sunnyvale | eligibility: Open to Computer Science and Data Science students, all years.
+(tool calls this turn: 1; hit ceiling: False)
