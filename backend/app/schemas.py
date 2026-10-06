@@ -1,4 +1,5 @@
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from decimal import Decimal
 
 
 class StudentSignup(BaseModel):
@@ -77,3 +78,41 @@ class CompanyTokenResponse(BaseModel):
     access_token: str
     token_type: str
     company: CompanyResponse
+
+
+class StudentProfileUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    college_name: str | None = Field(default=None, min_length=2, max_length=200)
+    city: str | None = Field(default=None, max_length=80)
+    state: str | None = Field(default=None, max_length=80)
+    country: str | None = Field(default=None, max_length=80)
+    career_objective: str | None = None
+    degree: str | None = Field(default=None, max_length=120)
+    major: str | None = Field(default=None, max_length=120)
+    graduation_year: int | None = None
+    cgpa: Decimal | None = Field(default=None, ge=0, le=4)
+    experience: str | None = None
+    phone: str | None = Field(default=None, max_length=40)
+    skillset: str | None = None
+    profile_picture_url: str | None = Field(default=None, max_length=500)
+
+
+class StudentProfileResponse(BaseModel):
+    id: int
+    name: str
+    email: str
+    college_name: str
+    city: str | None = None
+    state: str | None = None
+    country: str | None = None
+    career_objective: str | None = None
+    degree: str | None = None
+    major: str | None = None
+    graduation_year: int | None = None
+    cgpa: Decimal | None = None
+    experience: str | None = None
+    phone: str | None = None
+    skillset: str | None = None
+    profile_picture_url: str | None = None
+
+    model_config = ConfigDict(from_attributes=True)
