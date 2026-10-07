@@ -10,11 +10,13 @@ function App() {
   const [search, setSearch] = useState("");
   const [message, setMessage] = useState("");
   const [loggedIn, setLoggedIn] = useState(false);
+  const [selectedJob, setSelectedJob] = useState(null);
 
   async function loadJobs(query = "") {
     const response = await fetch(
       `${API}/jobs?page_size=20&q=${encodeURIComponent(query)}`
     );
+
     const data = await response.json();
     setJobs(data);
   }
@@ -25,8 +27,13 @@ function App() {
 
     const response = await fetch(`${API}/auth/student/login`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email,
+        password,
+      }),
     });
 
     const data = await response.json();
@@ -39,6 +46,12 @@ function App() {
     localStorage.setItem("access_token", data.access_token);
     setLoggedIn(true);
     setMessage(`Welcome, ${data.student.name}!`);
+  }
+
+  async function viewDetails(jobId) {
+    const response = await fetch(`${API}/jobs/${jobId}`);
+    const data = await response.json();
+    setSelectedJob(data);
   }
 
   useEffect(() => {
@@ -95,6 +108,7 @@ function App() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
+
             <button onClick={() => loadJobs(search)}>Search</button>
           </div>
         </div>
@@ -103,14 +117,74 @@ function App() {
           {jobs.map((job) => (
             <article className="job-card" key={job.id}>
               <h3>{job.title}</h3>
+
               <p>{job.description}</p>
-              <p><strong>Location:</strong> {job.location}</p>
-              <p><strong>Category:</strong> {job.category}</p>
-              <p><strong>Salary:</strong> ${job.salary}</p>
-              <button>View Details</button>
+
+              <p>
+                <strong>Location:</strong> {job.location}
+              </p>
+
+              <p>
+                <strong>Category:</strong> {job.category}
+              </p>
+
+              <p>
+                <strong>Salary:</strong> ${job.salary}
+              </p>
+
+              <button onClick={() => viewDetails(job.id)}>
+                View Details
+              </button>
             </article>
           ))}
         </div>
+
+        {selectedJob && (
+          <div
+            className="modal-overlay"
+            onClick={() => setSelectedJob(null)}
+          >
+            <div
+              className="job-modal"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <button
+                className="close-button"
+                onClick={() => setSelectedJob(null)}
+              >
+                X
+              </button>
+
+              <h2>{selectedJob.title}</h2>
+              <p>{selectedJob.description}</p>
+
+              <p>
+                <strong>Location:</strong> {selectedJob.location}
+              </p>
+
+              <p>
+                <strong>Category:</strong> {selectedJob.category}
+              </p>
+
+              <p>
+                <strong>Salary:</strong> ${selectedJob.salary}
+              </p>
+
+              <p>
+                <strong>Skills:</strong> {selectedJob.skills || "Not provided"}
+              </p>
+
+              <p>
+                <strong>Deadline:</strong> {selectedJob.deadline}
+              </p>
+
+              <p>
+                <strong>Remote:</strong>{" "}
+                {selectedJob.is_remote ? "Yes" : "No"}
+              </p>
+            </div>
+          </div>
+        )}
       </section>
     </main>
   );

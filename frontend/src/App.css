@@ -166,3 +166,37 @@ button:hover {
     font-size: 30px;
   }
 }
+
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.6);
+}
+
+.job-modal {
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+  padding: 32px;
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25);
+}
+
+.close-button {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 6px 10px;
+  background: #dc2626;
+}
+
+.job-modal h2 {
+  color: #1d4ed8;
+  margin-top: 0;
+}
