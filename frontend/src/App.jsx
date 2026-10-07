@@ -5,10 +5,12 @@ const API = "http://127.0.0.1:9110";
 
 function App() {
   const [jobs, setJobs] = useState([]);
+  const [events, setEvents] = useState([]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [search, setSearch] = useState("");
   const [message, setMessage] = useState("");
+  const [eventMessage, setEventMessage] = useState("");
   const [loggedIn, setLoggedIn] = useState(false);
   const [selectedJob, setSelectedJob] = useState(null);
 
@@ -19,6 +21,12 @@ function App() {
 
     const data = await response.json();
     setJobs(data);
+  }
+
+  async function loadEvents() {
+    const response = await fetch(`${API}/events?page_size=20`);
+    const data = await response.json();
+    setEvents(data);
   }
 
   async function login(event) {
@@ -54,8 +62,36 @@ function App() {
     setSelectedJob(data);
   }
 
+  async function registerForEvent(eventId) {
+    const token = localStorage.getItem("access_token");
+
+    if (!token) {
+      setEventMessage("Please log in before registering for an event.");
+      return;
+    }
+
+    const response = await fetch(`${API}/events/${eventId}/register`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      setEventMessage(data.detail || "Registration failed");
+      return;
+    }
+
+    setEventMessage(
+      `Successfully registered for event ${data.event_id}!`
+    );
+  }
+
   useEffect(() => {
     loadJobs();
+    loadEvents();
   }, []);
 
   return (
@@ -171,7 +207,8 @@ function App() {
               </p>
 
               <p>
-                <strong>Skills:</strong> {selectedJob.skills || "Not provided"}
+                <strong>Skills:</strong>{" "}
+                {selectedJob.skills || "Not provided"}
               </p>
 
               <p>
@@ -185,6 +222,48 @@ function App() {
             </div>
           </div>
         )}
+      </section>
+
+      <section className="events-section">
+        <div className="events-header">
+          <h2>Upcoming Events</h2>
+          <p>Connect with companies and grow your career network.</p>
+        </div>
+
+        {eventMessage && (
+          <p className="event-message">{eventMessage}</p>
+        )}
+
+        <div className="event-grid">
+          {events.map((event) => (
+            <article className="event-card" key={event.id}>
+              <h3>{event.name}</h3>
+
+              <p>{event.description}</p>
+
+              <p>
+                <strong>Date:</strong> {event.event_date}
+              </p>
+
+              <p>
+                <strong>Time:</strong> {event.event_time}
+              </p>
+
+              <p>
+                <strong>Location:</strong> {event.location}
+              </p>
+
+              <p>
+                <strong>Eligibility:</strong>{" "}
+                {event.eligibility || "All students"}
+              </p>
+
+              <button onClick={() => registerForEvent(event.id)}>
+                Register
+              </button>
+            </article>
+          ))}
+        </div>
       </section>
     </main>
   );
