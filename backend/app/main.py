@@ -4,6 +4,7 @@ from .profile import router as profile_router
 from .auth import router as auth_router
 from .config import settings
 from .database import test_database_connection
+from .jobs import router as jobs_router
 
 
 app = FastAPI(
@@ -14,6 +15,7 @@ app = FastAPI(
 
 app.include_router(auth_router)
 app.include_router(profile_router)
+app.include_router(jobs_router)
 
 
 @app.get("/health", tags=["system"])

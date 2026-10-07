@@ -1,4 +1,5 @@
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from datetime import date, datetime
 from decimal import Decimal
 
 
@@ -134,5 +135,22 @@ class CompanyProfileResponse(BaseModel):
     description: str | None = None
     contact_information: str | None = None
     profile_picture_url: str | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class JobResponse(BaseModel):
+    id: int
+    company_id: int
+    title: str
+    posting_date: date
+    deadline: date
+    location: str
+    salary: Decimal | None = None
+    description: str
+    category: str
+    skills: str | None = None
+    is_remote: bool
+    created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
