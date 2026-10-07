@@ -7,6 +7,7 @@ from .database import test_database_connection
 from .jobs import router as jobs_router
 from .applications import router as applications_router
 from . import events
+from fastapi.middleware.cors import CORSMiddleware
 
 
 app = FastAPI(
@@ -14,6 +15,19 @@ app = FastAPI(
     version="0.1.0",
     description="Handshake-style recruiting platform for DATA 260 Pair 11.",
 )
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 app.include_router(auth_router)
 app.include_router(profile_router)
