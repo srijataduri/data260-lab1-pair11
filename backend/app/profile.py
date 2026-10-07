@@ -2,9 +2,14 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from .database import get_db
-from .dependencies import get_current_student
-from .models import Student
-from .schemas import StudentProfileResponse, StudentProfileUpdate
+from .dependencies import get_current_company, get_current_student
+from .models import Company, Student
+from .schemas import (
+    CompanyProfileResponse,
+    CompanyProfileUpdate,
+    StudentProfileResponse,
+    StudentProfileUpdate,
+)
 
 
 router = APIRouter(
@@ -41,3 +46,33 @@ def update_student_profile(
     db.refresh(current_student)
 
     return current_student
+
+
+@router.get(
+    "/company/me/profile",
+    response_model=CompanyProfileResponse,
+)
+def get_company_profile(
+    current_company: Company = Depends(get_current_company),
+) -> Company:
+    return current_company
+
+
+@router.put(
+    "/company/me/profile",
+    response_model=CompanyProfileResponse,
+)
+def update_company_profile(
+    data: CompanyProfileUpdate,
+    current_company: Company = Depends(get_current_company),
+    db: Session = Depends(get_db),
+) -> Company:
+    updates = data.model_dump(exclude_unset=True)
+
+    for field, value in updates.items():
+        setattr(current_company, field, value)
+
+    db.commit()
+    db.refresh(current_company)
+
+    return current_company

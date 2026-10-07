@@ -116,3 +116,23 @@ class StudentProfileResponse(BaseModel):
     profile_picture_url: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class CompanyProfileUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=200)
+    location: str | None = Field(default=None, max_length=120)
+    description: str | None = None
+    contact_information: str | None = Field(default=None, max_length=500)
+    profile_picture_url: str | None = Field(default=None, max_length=500)
+
+
+class CompanyProfileResponse(BaseModel):
+    id: int
+    name: str
+    email: str
+    location: str
+    description: str | None = None
+    contact_information: str | None = None
+    profile_picture_url: str | None = None
+
+    model_config = ConfigDict(from_attributes=True)
