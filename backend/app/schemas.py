@@ -170,3 +170,25 @@ class ApplicationResponse(BaseModel):
 
 class ApplicationStatusUpdate(BaseModel):
     status: Literal["Pending", "Reviewed", "Accepted", "Rejected"]
+
+
+class EventResponse(BaseModel):
+    id: int
+    company_id: int
+    name: str
+    description: str
+    event_date: date
+    event_time: str
+    location: str
+    eligibility: str | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class EventRegistrationResponse(BaseModel):
+    id: int
+    student_id: int
+    event_id: int
+    registered_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
