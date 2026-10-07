@@ -1,6 +1,7 @@
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 
 class StudentSignup(BaseModel):
@@ -154,3 +155,18 @@ class JobResponse(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class ApplicationResponse(BaseModel):
+    id: int
+    student_id: int
+    job_id: int
+    resume_path: str
+    status: str
+    applied_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ApplicationStatusUpdate(BaseModel):
+    status: Literal["Pending", "Reviewed", "Accepted", "Rejected"]
