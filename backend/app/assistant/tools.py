@@ -25,7 +25,8 @@ from sqlalchemy.exc import IntegrityError
 from . import prompts
 
 from .. import models
-from ..models_assistant import Event, SavedEvent, SavedJob, StudentPreference
+from ..models import Event, StudentPreference
+from ..models_assistant import SavedEvent, SavedJob
 
 MAX_RESULTS = 5
 
@@ -135,9 +136,9 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                 "min_salary": {
                     "type": "number",
                     "description": (
-                        "Minimum monthly salary in US dollars. Only pass a number "
-                        "the student stated, or a higher threshold when they ask "
-                        "for better paying roles."
+                       "Minimum salary in US dollars, matching the salary figures stored "
+                        "with each posting. Only pass a number the student stated, or a "
+                        "higher threshold when they ask for better paying roles."
                     ),
                 },
                 "skills": {
@@ -349,8 +350,9 @@ def get_student_preferences(student_id: int, db: Session) -> str:
         parts.append(f"cities: {row.preferred_cities}")
     if row.preferred_skills:
         parts.append(f"skills: {row.preferred_skills}")
-    if row.event_interests:
-        parts.append(f"event interests: {row.event_interests}")
+    if row.minimum_salary is not None:
+        parts.append(f"minimum salary: ${row.minimum_salary:,.0f}")
+  
 
     if not parts:
         return (
@@ -403,7 +405,7 @@ def get_job_details(
         .limit(3)
     ).all()
 
-    salary = f"${job.salary:,.0f}/month" if job.salary is not None else "not stated"
+    salary = f"${job.salary:,.0f}" if job.salary is not None else "not stated"
     location = "Remote" if job.is_remote else job.location
     days_left = (job.deadline - date.today()).days
 
@@ -444,23 +446,7 @@ def get_job_details(
             footer,
         ]
     )
-def _as_bool(value: Any) -> bool | None:
-    """Models often send booleans as strings. Accept both."""
-    if value is None:
-        return None
-    if isinstance(value, bool):
-        return value
-    return str(value).strip().lower() in {"true", "yes", "1"}
 
-
-def _as_number(value: Any) -> float | None:
-    """Accept 4000, '4000', '$4000/month'."""
-    if value is None:
-        return None
-    if isinstance(value, (int, float)):
-        return float(value)
-    digits = "".join(c for c in str(value) if c.isdigit() or c == ".")
-    return float(digits) if digits else None
 
 
 
@@ -551,7 +537,7 @@ def search_jobs(
     truncated = len(rows) > MAX_RESULTS
     lines = [f"{len(rows[:MAX_RESULTS])} job posting(s) matching {criteria}:"]
     for job, company_name in rows[:MAX_RESULTS]:
-        salary = f"${job.salary:,.0f}/month" if job.salary is not None else "not stated"
+        salary = f"${job.salary:,.0f}" if job.salary is not None else "not stated"
         location = "Remote" if job.is_remote else job.location
         lines.append(
              f"- [job id {job.id}] {job.title} | {company_name} | {location} "
@@ -604,7 +590,7 @@ def search_events(
         applied.append(f"city={city}")
 
     if major:
-        stmt = stmt.where(Event.eligibility_majors.ilike(f"%{major}%"))
+        stmt = stmt.where(Event.eligibility.ilike(f"%{major}%"))
         applied.append(f"major={major}")
 
     for label, raw, comparison in (
@@ -643,7 +629,7 @@ def search_events(
     for event, company_name in rows[:MAX_RESULTS]:
         when = event.event_date.isoformat()
         if event.event_time:
-            when += f" {event.event_time.strftime('%H:%M')}"
+            when += f" {event.event_time}"
         body_lines.append(
             f"- [event id {event.id}] {event.name} | {company_name} "
             f"| {when} | {event.location} | eligibility: "
