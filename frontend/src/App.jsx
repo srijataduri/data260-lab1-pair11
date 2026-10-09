@@ -6,13 +6,19 @@ const API = "http://127.0.0.1:9110";
 function App() {
   const [jobs, setJobs] = useState([]);
   const [events, setEvents] = useState([]);
+  const [applications, setApplications] = useState([]);
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [search, setSearch] = useState("");
+
   const [message, setMessage] = useState("");
   const [eventMessage, setEventMessage] = useState("");
+  const [applicationMessage, setApplicationMessage] = useState("");
+
   const [loggedIn, setLoggedIn] = useState(false);
   const [selectedJob, setSelectedJob] = useState(null);
+  const [resumeFile, setResumeFile] = useState(null);
 
   async function loadJobs(query = "") {
     const response = await fetch(
@@ -27,6 +33,23 @@ function App() {
     const response = await fetch(`${API}/events?page_size=20`);
     const data = await response.json();
     setEvents(data);
+  }
+
+  async function loadApplications(token = localStorage.getItem("access_token")) {
+    if (!token) {
+      return;
+    }
+
+    const response = await fetch(`${API}/applications/me`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      setApplications(data);
+    }
   }
 
   async function login(event) {
@@ -54,12 +77,55 @@ function App() {
     localStorage.setItem("access_token", data.access_token);
     setLoggedIn(true);
     setMessage(`Welcome, ${data.student.name}!`);
+
+    await loadApplications(data.access_token);
   }
 
   async function viewDetails(jobId) {
     const response = await fetch(`${API}/jobs/${jobId}`);
     const data = await response.json();
+
     setSelectedJob(data);
+    setResumeFile(null);
+    setApplicationMessage("");
+  }
+
+  async function applyToJob(jobId) {
+    const token = localStorage.getItem("access_token");
+
+    if (!token) {
+      setApplicationMessage("Please log in before applying.");
+      return;
+    }
+
+    if (!resumeFile) {
+      setApplicationMessage("Please select a resume file first.");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("resume", resumeFile);
+
+    const response = await fetch(`${API}/applications/jobs/${jobId}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: formData,
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      setApplicationMessage(data.detail || "Application failed.");
+      return;
+    }
+
+    setApplicationMessage(
+      `Application submitted successfully. Application ID: ${data.id}`
+    );
+
+    await loadApplications(token);
   }
 
   async function registerForEvent(eventId) {
@@ -80,7 +146,7 @@ function App() {
     const data = await response.json();
 
     if (!response.ok) {
-      setEventMessage(data.detail || "Registration failed");
+      setEventMessage(data.detail || "Registration failed.");
       return;
     }
 
@@ -92,6 +158,13 @@ function App() {
   useEffect(() => {
     loadJobs();
     loadEvents();
+
+    const token = localStorage.getItem("access_token");
+
+    if (token) {
+      setLoggedIn(true);
+      loadApplications(token);
+    }
   }, []);
 
   return (
@@ -219,9 +292,69 @@ function App() {
                 <strong>Remote:</strong>{" "}
                 {selectedJob.is_remote ? "Yes" : "No"}
               </p>
+
+              <hr />
+
+              <h3>Apply for this job</h3>
+
+              <input
+                type="file"
+                accept=".pdf,.doc,.docx"
+                onChange={(event) =>
+                  setResumeFile(event.target.files[0])
+                }
+              />
+
+              <button
+                className="apply-button"
+                onClick={() => applyToJob(selectedJob.id)}
+              >
+                Submit Application
+              </button>
+
+              {applicationMessage && (
+                <p className="application-message">
+                  {applicationMessage}
+                </p>
+              )}
             </div>
           </div>
         )}
+      </section>
+
+      <section className="applications-section">
+        <h2>My Applications</h2>
+
+        {!loggedIn && (
+          <p>Log in to view your applications.</p>
+        )}
+
+        {loggedIn && applications.length === 0 && (
+          <p>You have not submitted any applications yet.</p>
+        )}
+
+        <div className="application-grid">
+          {applications.map((application) => (
+            <article
+              className="application-card"
+              key={application.id}
+            >
+              <h3>Application #{application.id}</h3>
+
+              <p>
+                <strong>Job ID:</strong> {application.job_id}
+              </p>
+
+              <p>
+                <strong>Status:</strong> {application.status}
+              </p>
+
+              <p>
+                <strong>Applied:</strong> {application.applied_at}
+              </p>
+            </article>
+          ))}
+        </div>
       </section>
 
       <section className="events-section">

@@ -325,3 +325,62 @@ button:hover {
     grid-template-columns: 1fr;
   }
 }
+
+
+.applications-section {
+  margin-top: 60px;
+  padding-bottom: 30px;
+}
+
+.applications-section h2 {
+  color: #172554;
+}
+
+.application-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.application-card {
+  padding: 22px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+}
+
+.application-card h3 {
+  color: #2563eb;
+}
+
+.application-message {
+  margin-top: 14px;
+  padding: 12px;
+  color: #166534;
+  background: #dcfce7;
+  border-radius: 8px;
+}
+
+.apply-button {
+  margin-top: 16px;
+  display: block;
+}
+
+.job-modal hr {
+  margin: 24px 0;
+  border: none;
+  border-top: 1px solid #e2e8f0;
+}
+
+@media (max-width: 800px) {
+  .application-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .application-grid {
+    grid-template-columns: 1fr;
+  }
+}
