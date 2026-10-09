@@ -51,7 +51,8 @@ def confirm_action(
         return True, ""
     return (
         False,
-        f"The student declined to run {tool_name}. "
-        "Nothing was saved. Do not retry this action; "
-        "acknowledge the decision and ask what they would like instead.",
+        f"CANCELLED: the student declined, so {tool_name} did not run and "
+        "nothing was saved. Reply to the student directly in the second "
+        "person, confirm that nothing was saved, and do not call this tool "
+        "again for the same item.",
     )

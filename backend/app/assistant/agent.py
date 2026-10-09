@@ -41,6 +41,7 @@ class RunResult:
     answer: str
     conversation: list[dict[str, Any]] = field(default_factory=list)
     tool_call_count: int = 0
+    tool_calls_made: list[str] = field(default_factory=list)
     failures: list[dict[str, Any]] = field(default_factory=list)
     stopped_at_ceiling: bool = False
 
@@ -63,6 +64,7 @@ def run_assistant(
     messages.append({"role": "user", "content": user_message})
 
     tool_call_count = 0
+    tool_calls_made: list[str] = []  
     answer = ""
     stopped_at_ceiling = False
 
@@ -84,6 +86,7 @@ def run_assistant(
 
         for call in response.tool_calls:
             tool_call_count += 1
+            tool_calls_made.append(call.name) 
             print(f"[tool call {tool_call_count}] {call.name}({call.arguments})")
 
             func = TOOL_REGISTRY.get(call.name)
@@ -118,5 +121,6 @@ def run_assistant(
         answer=answer,
         conversation=messages[1:],
         tool_call_count=tool_call_count,
+        tool_calls_made=tool_calls_made,
         stopped_at_ceiling=stopped_at_ceiling,
     )

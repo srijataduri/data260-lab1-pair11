@@ -1,0 +1,61 @@
+# Part C confirmation gate - 2026-10-09 16:18
+# model: qwen3:4b
+
+# Scenario C: read-only tools are not gated
+  search_jobs              -> approved=True message=''
+  get_job_details          -> approved=True message=''
+  search_events            -> approved=True message=''
+  get_student_preferences  -> approved=True message=''
+  save_job_or_event (auto)  -> approved=True
+
+======================================================================
+# Scenario A: student DECLINES
+======================================================================
+
+## Turn 1
+USER: Find a data analyst job in Sunnyvale.
+[tool call 1] search_jobs({'city': 'Sunnyvale', 'title': 'data analyst'})
+[tool calls this run] 1
+ASSISTANT: Here are 5 data analyst jobs in Sunnyvale with the earliest deadlines:
+- [job id 106] Company 6 | $85,000 | deadline 2026-10-17
+- [job id 210] Company 10 (remote) | $75,000 | deadline 2026-10-18
+- [job id 141] Company 41 | $65,000 | deadline 2026-10-19
+- [job id 134] Company 34 | $75,000 | deadline 2026-10-20
+- [job id 15] Company 15 | $65,000 | deadline 2026-10-20
+
+Note: More than 5 jobs match, but these are the earliest deadlines.
+
+## Turn 2
+USER: Save the first one for me.
+[tool call 1] save_job_or_event({'item_id': 106, 'item_type': 'job'})
+[tool calls this run] 1
+ASSISTANT: You declined to save the first job (id 106), so nothing was saved.
+
+-- saved_jobs rows for student 1: 0 -> 0
+-- save_job_or_event call attempts in this scenario: 1
+
+======================================================================
+# Scenario B: student APPROVES
+======================================================================
+
+## Turn 1
+USER: Find a data analyst job in Sunnyvale.
+[tool call 1] search_jobs({'city': 'Sunnyvale', 'title': 'data analyst'})
+[tool calls this run] 1
+ASSISTANT: Here are 5 data analyst jobs in Sunnyvale with the earliest deadlines:
+- [job id 106] Company 6 | $85,000 | deadline 2026-10-17
+- [job id 210] Company 10 (remote) | $75,000 | deadline 2026-10-18
+- [job id 141] Company 41 | $65,000 | deadline 2026-10-19
+- [job id 134] Company 34 | $75,000 | deadline 2026-10-20
+- [job id 15] Company 15 | $65,000 | deadline 2026-10-20
+
+Note: More than 5 jobs match, but these are the earliest deadlines.
+
+## Turn 2
+USER: Save the first one for me.
+[tool call 1] save_job_or_event({'item_type': 'job', 'item_id': 106})
+[tool calls this run] 1
+ASSISTANT: Job id 106 saved to your list.
+
+-- saved_jobs rows for student 1: 0 -> 1
+-- save_job_or_event call attempts in this scenario: 1

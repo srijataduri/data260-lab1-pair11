@@ -33,3 +33,18 @@ Re-ran transcripts 1 and 2.
 
 - Transcripts 4 and 5 in commit 05808e4 predate the id-format fix; re-run all
 five on the official seed data after code freeze.
+
+
+2026-10-09 Fresh install of requirements.txt broke seed_data.py:
+passlib 1.7.4 probes bcrypt.__about__, removed in bcrypt 4.1+.
+Pinned bcrypt<4.1 in requirements.txt. Not a code bug on either side -
+an unpinned transitive dependency.
+2026-10-09 Confirmation gate verified: read-only tools ungated, decline
+writes nothing and is acknowledged without retry, approve writes one row.
+Fixed the cancellation string - the model was reading the model-facing
+wording out loud to the student.
+
+2026-10-09 Ollama must be running for every assistant script; a closed
+terminal window kills `ollama serve` and every run fails at the first model
+call. Start it detached: nohup ollama serve > ~/ollama.log 2>&1 &
+
