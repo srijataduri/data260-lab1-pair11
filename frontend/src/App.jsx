@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import "./App.css";
 import StudentProfile from "./StudentProfile";
 import CompanyDashboard from "./CompanyDashboard";
+import SignupForms from "./SignupForms";
 
 const API = "http://127.0.0.1:9110";
 
@@ -81,29 +82,33 @@ function App() {
     event.preventDefault();
     setMessage("");
 
-    const response = await fetch(`${API}/auth/student/login`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email,
-        password,
-      }),
-    });
+    try {
+      const response = await fetch(`${API}/auth/student/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+        }),
+      });
 
-    const data = await response.json();
+      const data = await response.json();
 
-    if (!response.ok) {
-      setMessage(data.detail || "Login failed");
-      return;
+      if (!response.ok) {
+        setMessage(data.detail || "Invalid email or password.");
+        return;
+      }
+
+      localStorage.setItem("access_token", data.access_token);
+      setLoggedIn(true);
+      setMessage(`Welcome, ${data.student.name}!`);
+
+      await loadApplications(data.access_token);
+    } catch {
+      setMessage("Unable to connect to the backend.");
     }
-
-    localStorage.setItem("access_token", data.access_token);
-    setLoggedIn(true);
-    setMessage(`Welcome, ${data.student.name}!`);
-
-    await loadApplications(data.access_token);
   }
 
   async function viewDetails(jobId) {
@@ -187,9 +192,7 @@ function App() {
       return;
     }
 
-    setEventMessage(
-      `Successfully registered for event ${data.event_id}!`
-    );
+    setEventMessage(`Successfully registered for event ${data.event_id}!`);
   }
 
   useEffect(() => {
@@ -222,8 +225,8 @@ function App() {
   }, []);
 
   return (
-    <main>
-      <nav>
+    <main className="app-shell">
+      <nav className="top-nav">
         <h1>Handshake</h1>
         <span>Student Recruiting Platform</span>
       </nav>
@@ -237,30 +240,38 @@ function App() {
         <h2>{loggedIn ? "You are logged in" : "Student Login"}</h2>
 
         {loggedIn && (
-          <button onClick={handleLogout}>
+          <button className="logout-button" onClick={handleLogout}>
             Logout
           </button>
         )}
 
         {!loggedIn && (
-          <form onSubmit={login}>
-            <input
-              type="email"
-              placeholder="Email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
+          <form className="login-form" onSubmit={login}>
+            <label>
+              Student Email
+              <input
+                type="email"
+                placeholder="student22@test.com"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+              />
+            </label>
 
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
+            <label>
+              Password
+              <input
+                type="password"
+                placeholder="StudentPass123"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
+            </label>
 
-            <button type="submit">Login</button>
+            <button className="login-button" type="submit">
+              Login
+            </button>
           </form>
         )}
 
@@ -273,18 +284,23 @@ function App() {
 
       <CompanyDashboard />
 
+      <SignupForms />
+
       <section className="jobs-section">
         <div className="jobs-header">
           <h2>Available Jobs</h2>
 
-          <div>
+          <div className="search-form">
             <input
               placeholder="Search jobs"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
 
-            <button onClick={() => loadJobs(search)}>
+            <button
+              className="search-button"
+              onClick={() => loadJobs(search)}
+            >
               Search
             </button>
           </div>
@@ -294,7 +310,6 @@ function App() {
           {jobs.map((job) => (
             <article className="job-card" key={job.id}>
               <h3>{job.title}</h3>
-
               <p>{job.description}</p>
 
               <p>
@@ -309,7 +324,10 @@ function App() {
                 <strong>Salary:</strong> ${job.salary}
               </p>
 
-              <button onClick={() => viewDetails(job.id)}>
+              <button
+                className="details-button"
+                onClick={() => viewDetails(job.id)}
+              >
                 View Details
               </button>
             </article>
@@ -439,7 +457,6 @@ function App() {
           {events.map((event) => (
             <article className="event-card" key={event.id}>
               <h3>{event.name}</h3>
-
               <p>{event.description}</p>
 
               <p>
@@ -459,7 +476,10 @@ function App() {
                 {event.eligibility || "All students"}
               </p>
 
-              <button onClick={() => registerForEvent(event.id)}>
+              <button
+                className="register-button"
+                onClick={() => registerForEvent(event.id)}
+              >
                 Register
               </button>
             </article>
