@@ -212,3 +212,26 @@ class StudentBrowseResponse(BaseModel):
     profile_picture_url: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+class JobCreate(BaseModel):
+    title: str = Field(min_length=2, max_length=200)
+    posting_date: date | None = None
+    deadline: date
+    location: str = Field(min_length=2, max_length=120)
+    salary: Decimal | None = Field(default=None, ge=0)
+    description: str
+    category: str
+    skills: str | None = None
+    is_remote: bool = False
+
+
+class JobUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=2, max_length=200)
+    posting_date: date | None = None
+    deadline: date | None = None
+    location: str | None = Field(default=None, min_length=2, max_length=120)
+    salary: Decimal | None = Field(default=None, ge=0)
+    description: str | None = None
+    category: str | None = None
+    skills: str | None = None
+    is_remote: bool | None = None
