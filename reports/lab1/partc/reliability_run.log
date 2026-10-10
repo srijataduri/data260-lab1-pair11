@@ -1,0 +1,7 @@
+# Reliability pass: before (repair=False)
+# 2026-10-10 11:13  model: qwen3:4b
+
+
+====================================================================
+[01] clean_city  (student 1)
+USER: Find a job in Sunnyvale.
