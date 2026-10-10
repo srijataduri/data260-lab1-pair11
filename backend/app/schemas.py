@@ -192,3 +192,23 @@ class EventRegistrationResponse(BaseModel):
     registered_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+class StudentBrowseResponse(BaseModel):
+    id: int
+    name: str
+    email: str
+    college_name: str
+    city: str | None = None
+    state: str | None = None
+    country: str | None = None
+    career_objective: str | None = None
+    degree: str | None = None
+    major: str | None = None
+    graduation_year: int | None = None
+    cgpa: Decimal | None = None
+    experience: str | None = None
+    phone: str | None = None
+    skillset: str | None = None
+    profile_picture_url: str | None = None
+
+    model_config = ConfigDict(from_attributes=True)
