@@ -381,3 +381,79 @@ textarea:focus {
     width: 100%;
   }
 }
+
+.login-card {
+  width: min(520px, calc(100% - 32px));
+  margin: 32px auto;
+  padding: 28px;
+  background: white;
+  border: 1px solid #e3e8f2;
+  border-radius: 18px;
+  box-shadow: 0 12px 30px rgba(36, 59, 128, 0.08);
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.login-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  font-weight: 600;
+}
+
+.login-form input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #cdd5e3;
+  border-radius: 8px;
+}
+
+.login-form button {
+  width: 100%;
+  padding: 12px;
+  color: white;
+  background: #3156c5;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.login-card button {
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px 18px;
+  color: white;
+  background: #3156c5;
+  border: none;
+  border-radius: 9px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.login-card button:hover {
+  background: #2545a8;
+}
+
+.login-card input[type="email"],
+.login-card input[type="password"] {
+  display: block;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  color: #172033;
+  background: white;
+  border: 1px solid #cdd5e3;
+  border-radius: 9px;
+  font-size: 1rem;
+}
+
+.login-card input:focus {
+  border-color: #5275d9;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(82, 117, 217, 0.14);
+}
