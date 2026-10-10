@@ -21,6 +21,14 @@ function App() {
   const [selectedJob, setSelectedJob] = useState(null);
   const [resumeFile, setResumeFile] = useState(null);
 
+  function handleUnauthorized() {
+    localStorage.removeItem("access_token");
+    setLoggedIn(false);
+    setApplications([]);
+    setSelectedJob(null);
+    setMessage("Your session expired. Please log in again.");
+  }
+
   async function loadJobs(query = "") {
     const response = await fetch(
       `${API}/jobs?page_size=20&q=${encodeURIComponent(query)}`
@@ -48,6 +56,11 @@ function App() {
         Authorization: `Bearer ${token}`,
       },
     });
+
+    if (response.status === 401) {
+      handleUnauthorized();
+      return;
+    }
 
     if (response.ok) {
       const data = await response.json();
@@ -117,6 +130,12 @@ function App() {
       body: formData,
     });
 
+    if (response.status === 401) {
+      handleUnauthorized();
+      setApplicationMessage("Your session expired. Please log in again.");
+      return;
+    }
+
     const data = await response.json();
 
     if (!response.ok) {
@@ -145,6 +164,12 @@ function App() {
         Authorization: `Bearer ${token}`,
       },
     });
+
+    if (response.status === 401) {
+      handleUnauthorized();
+      setEventMessage("Your session expired. Please log in again.");
+      return;
+    }
 
     const data = await response.json();
 
@@ -210,7 +235,9 @@ function App() {
         {message && <p className="message">{message}</p>}
       </section>
 
-      {loggedIn && <StudentProfile />}
+      {loggedIn && (
+        <StudentProfile onUnauthorized={handleUnauthorized} />
+      )}
 
       <section className="jobs-section">
         <div className="jobs-header">

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 const API = "http://127.0.0.1:9110";
 
-function StudentProfile() {
+function StudentProfile({ onUnauthorized }) {
   const [profile, setProfile] = useState({
     name: "",
     college_name: "",
@@ -17,7 +17,6 @@ function StudentProfile() {
     experience: "",
     phone: "",
     skillset: "",
-    profile_picture_url: "",
   });
 
   const [message, setMessage] = useState("");
@@ -34,6 +33,11 @@ function StudentProfile() {
         Authorization: `Bearer ${token}`,
       },
     });
+
+    if (response.status === 401) {
+      onUnauthorized();
+      return;
+    }
 
     if (!response.ok) {
       setMessage("Unable to load profile.");
@@ -71,6 +75,11 @@ function StudentProfile() {
       }),
     });
 
+    if (response.status === 401) {
+      onUnauthorized();
+      return;
+    }
+
     const data = await response.json();
 
     if (!response.ok) {
@@ -87,101 +96,21 @@ function StudentProfile() {
       <h2>My Student Profile</h2>
 
       <form className="profile-form" onSubmit={saveProfile}>
-        <input
-          name="name"
-          placeholder="Name"
-          value={profile.name || ""}
-          onChange={updateField}
-        />
+        <input name="name" placeholder="Name" value={profile.name || ""} onChange={updateField} />
+        <input name="college_name" placeholder="College name" value={profile.college_name || ""} onChange={updateField} />
+        <input name="city" placeholder="City" value={profile.city || ""} onChange={updateField} />
+        <input name="state" placeholder="State" value={profile.state || ""} onChange={updateField} />
+        <input name="country" placeholder="Country" value={profile.country || ""} onChange={updateField} />
+        <input name="degree" placeholder="Degree" value={profile.degree || ""} onChange={updateField} />
+        <input name="major" placeholder="Major" value={profile.major || ""} onChange={updateField} />
+        <input name="graduation_year" type="number" placeholder="Graduation year" value={profile.graduation_year || ""} onChange={updateField} />
+        <input name="cgpa" type="number" step="0.01" min="0" max="4" placeholder="CGPA" value={profile.cgpa || ""} onChange={updateField} />
+        <input name="phone" placeholder="Phone" value={profile.phone || ""} onChange={updateField} />
+        <input name="skillset" placeholder="Skills" value={profile.skillset || ""} onChange={updateField} />
 
-        <input
-          name="college_name"
-          placeholder="College name"
-          value={profile.college_name || ""}
-          onChange={updateField}
-        />
+        <textarea name="career_objective" placeholder="Career objective" value={profile.career_objective || ""} onChange={updateField} />
 
-        <input
-          name="city"
-          placeholder="City"
-          value={profile.city || ""}
-          onChange={updateField}
-        />
-
-        <input
-          name="state"
-          placeholder="State"
-          value={profile.state || ""}
-          onChange={updateField}
-        />
-
-        <input
-          name="country"
-          placeholder="Country"
-          value={profile.country || ""}
-          onChange={updateField}
-        />
-
-        <input
-          name="degree"
-          placeholder="Degree"
-          value={profile.degree || ""}
-          onChange={updateField}
-        />
-
-        <input
-          name="major"
-          placeholder="Major"
-          value={profile.major || ""}
-          onChange={updateField}
-        />
-
-        <input
-          name="graduation_year"
-          type="number"
-          placeholder="Graduation year"
-          value={profile.graduation_year || ""}
-          onChange={updateField}
-        />
-
-        <input
-          name="cgpa"
-          type="number"
-          step="0.01"
-          min="0"
-          max="4"
-          placeholder="CGPA"
-          value={profile.cgpa || ""}
-          onChange={updateField}
-        />
-
-        <input
-          name="phone"
-          placeholder="Phone"
-          value={profile.phone || ""}
-          onChange={updateField}
-        />
-
-        <input
-          name="skillset"
-          placeholder="Skills"
-          value={profile.skillset || ""}
-          onChange={updateField}
-        />
-
-        <textarea
-          name="career_objective"
-          placeholder="Career objective"
-          value={profile.career_objective || ""}
-          onChange={updateField}
-        />
-
-        <textarea
-          name="experience"
-          placeholder="Experience"
-          value={profile.experience || ""}
-          onChange={updateField}
-        />
+        <textarea name="experience" placeholder="Experience" value={profile.experience || ""} onChange={updateField} />
 
         <button type="submit">Save Profile</button>
       </form>
