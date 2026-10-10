@@ -9,7 +9,15 @@ function CompanyDashboard() {
 
   const [profile, setProfile] = useState(null);
   const [applications, setApplications] = useState([]);
+  const [students, setStudents] = useState([]);
+
   const [message, setMessage] = useState("");
+  const [studentMessage, setStudentMessage] = useState("");
+
+  const [studentQuery, setStudentQuery] = useState("");
+  const [studentCity, setStudentCity] = useState("");
+  const [studentMajor, setStudentMajor] = useState("");
+  const [studentSkill, setStudentSkill] = useState("");
 
   async function loadCompanyData(token) {
     const headers = {
@@ -25,11 +33,8 @@ function CompanyDashboard() {
       throw new Error("Unable to load company data.");
     }
 
-    const profileData = await profileResponse.json();
-    const applicationsData = await applicationsResponse.json();
-
-    setProfile(profileData);
-    setApplications(applicationsData);
+    setProfile(await profileResponse.json());
+    setApplications(await applicationsResponse.json());
   }
 
   useEffect(() => {
@@ -42,9 +47,9 @@ function CompanyDashboard() {
     loadCompanyData(token)
       .then(() => setLoggedIn(true))
       .catch(() => {
-      localStorage.removeItem("company_access_token");
-      setLoggedIn(false);
-    });
+        localStorage.removeItem("company_access_token");
+        setLoggedIn(false);
+      });
   }, []);
 
   async function handleLogin(event) {
@@ -71,14 +76,13 @@ function CompanyDashboard() {
       }
 
       localStorage.setItem("company_access_token", data.access_token);
-
       await loadCompanyData(data.access_token);
 
       setLoggedIn(true);
       setMessage("Company login successful.");
       setPassword("");
-    } catch (error) {
-      setMessage(error.message || "Unable to connect to the backend.");
+    } catch {
+      setMessage("Unable to connect to the backend.");
     }
   }
 
@@ -87,7 +91,73 @@ function CompanyDashboard() {
     setLoggedIn(false);
     setProfile(null);
     setApplications([]);
+    setStudents([]);
     setMessage("Company logged out.");
+  }
+
+  async function searchStudents(event) {
+    event.preventDefault();
+    setStudentMessage("");
+
+    const token = localStorage.getItem("company_access_token");
+
+    if (!token) {
+      setStudentMessage("Please log in as a company first.");
+      return;
+    }
+
+    const params = new URLSearchParams({
+      page: "1",
+      page_size: "20",
+    });
+
+    if (studentQuery.trim()) {
+      params.set("q", studentQuery.trim());
+    }
+
+    if (studentCity.trim()) {
+      params.set("city", studentCity.trim());
+    }
+
+    if (studentMajor.trim()) {
+      params.set("major", studentMajor.trim());
+    }
+
+    if (studentSkill.trim()) {
+      params.set("skill", studentSkill.trim());
+    }
+
+    try {
+      const response = await fetch(`${API}/students?${params.toString()}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setStudentMessage(data.detail || "Unable to search students.");
+        return;
+      }
+
+      setStudents(data);
+
+      if (data.length === 0) {
+        setStudentMessage("No matching students found.");
+      }
+    } catch {
+      setStudentMessage("Unable to connect to the backend.");
+    }
+  }
+
+  function clearStudentSearch() {
+    setStudentQuery("");
+    setStudentCity("");
+    setStudentMajor("");
+    setStudentSkill("");
+    setStudents([]);
+    setStudentMessage("");
   }
 
   async function updateApplicationStatus(applicationId, status) {
@@ -148,6 +218,7 @@ function CompanyDashboard() {
       <section className="company-section">
         <div className="company-card">
           <h2>Company Login</h2>
+
           <p className="section-subtitle">
             Sign in to manage applicants and company information.
           </p>
@@ -193,7 +264,7 @@ function CompanyDashboard() {
           <p className="eyebrow">Company Portal</p>
           <h2>{profile?.name || "Company Dashboard"}</h2>
           <p className="section-subtitle">
-            Manage your company profile and review student applications.
+            Manage applicants, company information, and student searches.
           </p>
         </div>
 
@@ -234,15 +305,12 @@ function CompanyDashboard() {
         </div>
 
         <div className="company-applications-card">
-          <div className="applications-heading">
-            <div>
-              <h3>Applicants</h3>
-              <p className="section-subtitle">
-                {applications.length} application
-                {applications.length === 1 ? "" : "s"} received
-              </p>
-            </div>
-          </div>
+          <h3>Applicants</h3>
+
+          <p className="section-subtitle">
+            {applications.length} application
+            {applications.length === 1 ? "" : "s"} received
+          </p>
 
           {applications.length === 0 ? (
             <p>No applications found.</p>
@@ -255,12 +323,15 @@ function CompanyDashboard() {
                 >
                   <div>
                     <h4>{getStudentName(application)}</h4>
+
                     <p>
                       <strong>Job:</strong> {getJobTitle(application)}
                     </p>
+
                     <p>
                       <strong>Application ID:</strong> {application.id}
                     </p>
+
                     <p>
                       <strong>Current status:</strong>{" "}
                       {application.status}
@@ -288,6 +359,90 @@ function CompanyDashboard() {
               ))}
             </div>
           )}
+        </div>
+      </div>
+
+      <div className="student-search-card">
+        <h3>Search Students</h3>
+
+        <form className="student-search-form" onSubmit={searchStudents}>
+          <input
+            placeholder="Name, major, skill, or keyword"
+            value={studentQuery}
+            onChange={(event) => setStudentQuery(event.target.value)}
+          />
+
+          <input
+            placeholder="City"
+            value={studentCity}
+            onChange={(event) => setStudentCity(event.target.value)}
+          />
+
+          <input
+            placeholder="Major"
+            value={studentMajor}
+            onChange={(event) => setStudentMajor(event.target.value)}
+          />
+
+          <input
+            placeholder="Skill"
+            value={studentSkill}
+            onChange={(event) => setStudentSkill(event.target.value)}
+          />
+
+          <div className="student-search-actions">
+            <button className="primary-button" type="submit">
+              Search Students
+            </button>
+
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={clearStudentSearch}
+            >
+              Clear
+            </button>
+          </div>
+        </form>
+
+        {studentMessage && (
+          <p className="company-message">{studentMessage}</p>
+        )}
+
+        <div className="student-result-grid">
+          {students.map((student) => (
+            <article className="student-result-card" key={student.id}>
+              <h4>{student.name}</h4>
+
+              <p>
+                <strong>Email:</strong> {student.email}
+              </p>
+
+              <p>
+                <strong>College:</strong> {student.college_name}
+              </p>
+
+              <p>
+                <strong>Location:</strong>{" "}
+                {student.city || "Not provided"}
+              </p>
+
+              <p>
+                <strong>Major:</strong>{" "}
+                {student.major || "Not provided"}
+              </p>
+
+              <p>
+                <strong>Skills:</strong>{" "}
+                {student.skillset || "Not provided"}
+              </p>
+
+              <p>
+                <strong>Graduation year:</strong>{" "}
+                {student.graduation_year || "Not provided"}
+              </p>
+            </article>
+          ))}
         </div>
       </div>
     </section>

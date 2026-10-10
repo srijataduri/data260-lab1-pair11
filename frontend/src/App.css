@@ -581,3 +581,78 @@ textarea:focus {
   background: #cffafe;
   border-radius: 8px;
 }
+
+.student-search-card {
+  margin-top: 24px;
+  padding: 28px;
+  background: white;
+  border: 1px solid #e3e8f2;
+  border-radius: 18px;
+  box-shadow: 0 12px 30px rgba(36, 59, 128, 0.08);
+}
+
+.student-search-card h3 {
+  margin-top: 0;
+}
+
+.student-search-form {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.student-search-actions {
+  display: flex;
+  gap: 12px;
+  grid-column: 1 / -1;
+}
+
+.secondary-button {
+  padding: 12px 18px;
+  color: #3156c5;
+  background: #eef2ff;
+  border-radius: 9px;
+  font-weight: 700;
+}
+
+.secondary-button:hover {
+  background: #dbeafe;
+}
+
+.student-result-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.student-result-card {
+  padding: 20px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.student-result-card h4 {
+  margin: 0 0 12px;
+  color: #1f3f91;
+  font-size: 1.1rem;
+}
+
+.student-result-card p {
+  margin: 8px 0;
+  color: #475569;
+  line-height: 1.4;
+}
+
+@media (max-width: 760px) {
+  .student-search-form {
+    grid-template-columns: 1fr;
+  }
+
+  .student-search-actions {
+    grid-column: auto;
+    flex-direction: column;
+  }
+}
