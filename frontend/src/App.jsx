@@ -29,6 +29,14 @@ function App() {
     setMessage("Your session expired. Please log in again.");
   }
 
+  function handleLogout() {
+    localStorage.removeItem("access_token");
+    setLoggedIn(false);
+    setApplications([]);
+    setSelectedJob(null);
+    setMessage("You have been logged out.");
+  }
+
   async function loadJobs(query = "") {
     const response = await fetch(
       `${API}/jobs?page_size=20&q=${encodeURIComponent(query)}`
@@ -189,10 +197,27 @@ function App() {
 
     const token = localStorage.getItem("access_token");
 
-    if (token) {
-      setLoggedIn(true);
-      loadApplications(token);
+    if (!token) {
+      return;
     }
+
+    async function verifySession() {
+      const response = await fetch(`${API}/students/me/profile`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        handleUnauthorized();
+        return;
+      }
+
+      setLoggedIn(true);
+      await loadApplications(token);
+    }
+
+    verifySession();
   }, []);
 
   return (
@@ -209,6 +234,12 @@ function App() {
 
       <section className="login-card">
         <h2>{loggedIn ? "You are logged in" : "Student Login"}</h2>
+
+        {loggedIn && (
+          <button onClick={handleLogout}>
+            Logout
+          </button>
+        )}
 
         {!loggedIn && (
           <form onSubmit={login}>
@@ -250,7 +281,9 @@ function App() {
               onChange={(event) => setSearch(event.target.value)}
             />
 
-            <button onClick={() => loadJobs(search)}>Search</button>
+            <button onClick={() => loadJobs(search)}>
+              Search
+            </button>
           </div>
         </div>
 
