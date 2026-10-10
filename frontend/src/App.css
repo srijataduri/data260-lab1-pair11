@@ -384,3 +384,63 @@ button:hover {
     grid-template-columns: 1fr;
   }
 }
+
+
+.profile-section {
+  max-width: 900px;
+  margin: 40px auto;
+  padding: 28px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+
+.profile-section h2 {
+  color: #172554;
+  margin-top: 0;
+}
+
+.profile-form {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.profile-form textarea {
+  min-height: 90px;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 15px;
+  resize: vertical;
+}
+
+.profile-form textarea[name="career_objective"],
+.profile-form textarea[name="experience"] {
+  grid-column: span 2;
+}
+
+.profile-form button {
+  width: fit-content;
+}
+
+.profile-message {
+  margin-bottom: 0;
+  padding: 12px;
+  color: #166534;
+  background: #dcfce7;
+  border-radius: 8px;
+}
+
+@media (max-width: 650px) {
+  .profile-form {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-form textarea[name="career_objective"],
+  .profile-form textarea[name="experience"] {
+    grid-column: span 1;
+  }
+}

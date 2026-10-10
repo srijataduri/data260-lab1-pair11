@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import "./App.css";
+import StudentProfile from "./StudentProfile";
 
 const API = "http://127.0.0.1:9110";
 
@@ -35,7 +36,9 @@ function App() {
     setEvents(data);
   }
 
-  async function loadApplications(token = localStorage.getItem("access_token")) {
+  async function loadApplications(
+    token = localStorage.getItem("access_token")
+  ) {
     if (!token) {
       return;
     }
@@ -206,6 +209,8 @@ function App() {
 
         {message && <p className="message">{message}</p>}
       </section>
+
+      {loggedIn && <StudentProfile />}
 
       <section className="jobs-section">
         <div className="jobs-header">
