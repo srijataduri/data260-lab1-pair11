@@ -15,7 +15,7 @@ from typing import Any
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
 DEFAULT_MODEL = "qwen3:4b"
-DEFAULT_TIMEOUT = 300
+DEFAULT_TIMEOUT = 600
 
 _THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
 

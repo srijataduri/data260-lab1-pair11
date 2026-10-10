@@ -19,7 +19,7 @@ import functools
 from typing import Any, Callable
 
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 
 from . import prompts

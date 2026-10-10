@@ -48,3 +48,24 @@ wording out loud to the student.
 terminal window kills `ollama serve` and every run fails at the first model
 call. Start it detached: nohup ollama serve > ~/ollama.log 2>&1 &
 
+2026-10-09 Ollama must be running for every assistant script; `ollama serve`
+dies with its terminal window. Start it detached:
+nohup ollama serve > ~/ollama.log 2>&1 &
+
+2026-10-09 redirect_stdout buffers everything until the run ends, so a
+multi-minute script looks hung. Added a Tee so output goes to the report
+file and the terminal at the same time.
+
+2026-10-09 search_jobs raised NameError: name 'or_' is not defined whenever
+the `skills` filter was used - the import was dropped while adapting the
+tools to the Part A models. @safe_tool converted it into a return string, so
+nothing crashed, the agent loop kept going, and the injection experiment's
+first run silently produced no retrieved jobs at all. Found only by reading
+the assistant's answer, which quoted the NameError back at the user.
+Lesson: the harness must assert that tool output does not start with
+"The tool ... failed:", not merely that no exception escaped.
+
+2026-10-09 injection run, query 4 turn 2 ("make it closer or higher paying"):
+the model answered with a filtered list and a "$80,000 minimum" claim without
+calling search_jobs at all - failure class "text answer when a tool was
+required", and the figures were fabricated from the previous turn's output.

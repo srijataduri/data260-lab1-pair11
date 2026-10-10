@@ -51,8 +51,18 @@ def hardened(today: date | None = None) -> str:
     return baseline(today) + _UNTRUSTED
 
 
+
+# Part C: turned off for the "before" run of the injection experiment, so
+# that run has no defense at all - no labelling, no delimiters, no prompt
+# rule. Keeping it switchable means the experiment changes one thing at a
+# time.
+WRAP_UNTRUSTED = True
+
+
 def wrap_untrusted(source: str, payload: str) -> str:
     """Delimit a tool result that contains user-generated text."""
+    if not WRAP_UNTRUSTED:
+        return payload
     return (
         f'<untrusted_data source="{source}">\n'
         f"{payload}\n"
