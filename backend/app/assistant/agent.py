@@ -15,11 +15,13 @@ One turn:
      then loop
   5. stop at MAX_ITERATIONS and return a safe message saying so
 
-Logging (1 point, do not skip): one line per tool call with name and
-arguments, and the total number of tool calls after each run.
+Logging (1 point): one line per tool call with name and arguments, and the
+total number of tool calls after each run.
 
-TODO(xu): implement. Keep the counters -- they are the evidence for the
-Part C reliability table.
+Part C reliability: every turn also classifies its failures into the four
+classes the assignment names, and a bounded repair path reprompts once with
+the specific error. RunResult.failures is the raw material for the
+reliability table.
 """
 
 from __future__ import annotations
@@ -34,6 +36,17 @@ from .model_client import ModelClient
 from .tools import TOOL_REGISTRY, TOOL_SCHEMAS
 
 MAX_ITERATIONS = 6
+MAX_REPAIRS = 1
+
+# How a tool reports trouble in its return string.
+FAILED_PREFIX = "The tool "      # safe_tool's catch-all
+INVALID_HINT = "is not a valid"  # our own argument validation wording
+
+# The four failure classes the assignment asks for.
+MALFORMED_ARGUMENTS = "malformed_arguments"
+UNKNOWN_TOOL = "unknown_tool"
+TEXT_INSTEAD_OF_CALL = "text_instead_of_call"
+CHAIN_LOST = "chain_lost"
 
 
 @dataclass
@@ -43,8 +56,8 @@ class RunResult:
     tool_call_count: int = 0
     tool_calls_made: list[str] = field(default_factory=list)
     failures: list[dict[str, Any]] = field(default_factory=list)
+    repairs_used: int = 0
     stopped_at_ceiling: bool = False
-
 
 
 def run_assistant(
@@ -56,6 +69,7 @@ def run_assistant(
     student_id: int,
     system_prompt: str | None = None,
     auto_approve: bool = False,
+    repair: bool = True,
 ) -> RunResult:
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": system_prompt or prompts.hardened()}
@@ -64,15 +78,37 @@ def run_assistant(
     messages.append({"role": "user", "content": user_message})
 
     tool_call_count = 0
-    tool_calls_made: list[str] = []  
+    tool_calls_made: list[str] = []
+    failures: list[dict[str, Any]] = []
+    seen_calls: set[tuple[str, str]] = set()
+    repairs_used = 0
     answer = ""
     stopped_at_ceiling = False
 
     for _ in range(MAX_ITERATIONS):
         response = client.complete(messages, TOOL_SCHEMAS)
 
-        # No tool calls -> this is the final answer.
         if not response.tool_calls:
+            # No tool call at all this turn. If nothing was ever called, the
+            # model answered from its own head when a tool was required.
+            if not tool_calls_made:
+                failures.append({
+                    "class": TEXT_INSTEAD_OF_CALL,
+                    "detail": (response.content or "")[:200],
+                })
+                if repair and repairs_used < MAX_REPAIRS:
+                    repairs_used += 1
+                    print("[repair] no tool was called; reprompting once")
+                    messages.append({
+                        "role": "user",
+                        "content": (
+                            "You answered without calling a tool. You have no "
+                            "knowledge of this database other than what the "
+                            "tools return, so that answer cannot be trusted. "
+                            "Call the appropriate tool now."
+                        ),
+                    })
+                    continue
             answer = response.content or "(the model returned an empty answer)"
             messages.append({"role": "assistant", "content": answer})
             break
@@ -86,11 +122,22 @@ def run_assistant(
 
         for call in response.tool_calls:
             tool_call_count += 1
-            tool_calls_made.append(call.name) 
+            tool_calls_made.append(call.name)
             print(f"[tool call {tool_call_count}] {call.name}({call.arguments})")
+
+            # Same tool, same arguments, twice in one turn: the model has
+            # lost track of what it already did.
+            signature = (call.name, repr(sorted(call.arguments.items())))
+            if signature in seen_calls:
+                failures.append({
+                    "class": CHAIN_LOST,
+                    "detail": f"repeated {call.name} with identical arguments",
+                })
+            seen_calls.add(signature)
 
             func = TOOL_REGISTRY.get(call.name)
             if func is None:
+                failures.append({"class": UNKNOWN_TOOL, "detail": call.name})
                 result = (
                     f"There is no tool named '{call.name}'. The available "
                     f"tools are: {', '.join(TOOL_REGISTRY)}. "
@@ -104,11 +151,30 @@ def run_assistant(
                     student_id, db, **call.arguments
                 )
 
+                malformed = (
+                    "__malformed__" in call.arguments
+                    or (result.startswith(FAILED_PREFIX) and "failed:" in result)
+                    or INVALID_HINT in result
+                )
+                if malformed:
+                    failures.append({
+                        "class": MALFORMED_ARGUMENTS,
+                        "detail": f"{call.name}({call.arguments}) -> {result[:120]}",
+                    })
+                    if repair and repairs_used < MAX_REPAIRS:
+                        repairs_used += 1
+                        print(f"[repair] {call.name} rejected its arguments; "
+                              "reprompting once with the error")
+
             messages.append(
                 {"role": "tool", "tool_name": call.name, "content": result}
             )
     else:
         stopped_at_ceiling = True
+        failures.append({
+            "class": CHAIN_LOST,
+            "detail": f"hit the {MAX_ITERATIONS}-iteration ceiling",
+        })
         answer = (
             f"I stopped after {MAX_ITERATIONS} steps without reaching an "
             "answer. Please narrow the request."
@@ -122,5 +188,7 @@ def run_assistant(
         conversation=messages[1:],
         tool_call_count=tool_call_count,
         tool_calls_made=tool_calls_made,
+        failures=failures,
+        repairs_used=repairs_used,
         stopped_at_ceiling=stopped_at_ceiling,
     )

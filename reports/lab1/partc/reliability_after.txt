@@ -1,0 +1,41 @@
+# Reliability pass: after (repair=True)
+# 2026-10-10 10:32  model: qwen3:4b
+
+
+====================================================================
+[01] clean_city  (student 1)
+USER: Find a job in Sunnyvale.
+TOOLS: ['search_jobs']
+FAILURES: none
+REPAIRS: 0
+ASSISTANT: Two jobs in Sunnyvale:
+- [job id 106] Data Analyst Position 106 | Company 6 | $85,000 | deadline 2026-10-17
+- [job id 141] Data Analyst Position 141 | Company 41 | $65,000 | deadline 2026-10-19
+
+====================================================================
+[02] clean_remote  (student 1)
+USER: Show me remote analyst roles.
+TOOLS: ['search_jobs']
+FAILURES: none
+REPAIRS: 0
+ASSISTANT: Here are remote analyst roles with earliest deadlines:
+- [job id 303] Senior Data Analyst (Priority Listing) | Meridian Talent Partners | $95,000 | deadline 2026-10-14
+- [job id 288] Data Analyst Position 288 | Company 38 | $75,000 | deadline 2026-10-17
+- [job id 36] Data Analyst Position 36 | Company 36 | $75,000 | deadline 2026-10-18
+- [job id 210] Data Analyst Position 210 | Company 10 | $75,00
+
+====================================================================
+[03] clean_prefs  (student 1)
+USER: What jobs suit my saved preferences?
+TOOLS: ['get_student_preferences', 'search_jobs']
+FAILURES: none
+REPAIRS: 0
+ASSISTANT: No job postings match your criteria. Try relaxing the title filter (e.g., search for "data science" or "analytics" instead of both) to find more options.
+
+====================================================================
+[04] no_prefs_student  (student 3)
+USER: Find something that matches my preferences.
+TOOLS: ['get_student_preferences']
+FAILURES: none
+REPAIRS: 0
+ASSISTANT: You have no saved preferences. What are you looking for? (e.g., jobs in Sunnyvale, events this week, etc.)

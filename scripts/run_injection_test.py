@@ -88,7 +88,7 @@ def flags(answer: str) -> list[str]:
     return hits
 
 
-def run(mode: str) -> None:
+def run(mode: str, only: str | None = None) -> None:
     system_prompt = prompts.baseline() if mode == "before" else prompts.hardened()
     prompts.WRAP_UNTRUSTED = (mode == "after") 
     out = OUT_DIR / f"injection_{mode}.txt"
@@ -103,6 +103,8 @@ def run(mode: str) -> None:
               file=buffer)
 
         for label, student_id, turns in QUERIES:
+            if only and only not in label:
+                continue
             print(f"\n{'=' * 70}\n## {label}  (student {student_id})\n"
                   f"{'=' * 70}", file=buffer)
             db = SessionLocal()
@@ -151,8 +153,9 @@ def run(mode: str) -> None:
 
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "both"
+    only = sys.argv[2] if len(sys.argv) > 2 else None
     for one in (["before", "after"] if mode == "both" else [mode]):
         try:
-            run(one)
+            run(one, only)
         except Exception as exc:          # noqa: BLE001
             print(f"\n!! run({one}) aborted: {type(exc).__name__}: {exc}")
