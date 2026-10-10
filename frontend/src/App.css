@@ -444,3 +444,75 @@ button:hover {
     grid-column: span 1;
   }
 }
+
+
+.company-section {
+  max-width: 1100px;
+  margin: 60px auto;
+  padding: 28px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+
+.company-section h2,
+.company-section h3 {
+  color: #172554;
+}
+
+.company-login-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 12px;
+}
+
+.company-profile-card,
+.company-application-card {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.company-profile-card h3,
+.company-application-card h4 {
+  color: #2563eb;
+}
+
+.company-message {
+  margin-top: 16px;
+  padding: 12px;
+  color: #166534;
+  background: #dcfce7;
+  border-radius: 8px;
+}
+
+.company-application-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.company-application-card select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+
+@media (max-width: 800px) {
+  .company-login-form {
+    grid-template-columns: 1fr;
+  }
+
+  .company-application-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .company-application-grid {
+    grid-template-columns: 1fr;
+  }
+}

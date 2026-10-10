@@ -31,6 +31,7 @@ def list_events(
                 Event.name.ilike(search),
                 Event.description.ilike(search),
                 Event.location.ilike(search),
+                Event.eligibility.ilike(search),
             )
         )
 

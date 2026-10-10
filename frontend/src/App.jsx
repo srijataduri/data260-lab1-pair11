@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 import StudentProfile from "./StudentProfile";
+import CompanyDashboard from "./CompanyDashboard";
 
 const API = "http://127.0.0.1:9110";
 
@@ -269,6 +270,8 @@ function App() {
       {loggedIn && (
         <StudentProfile onUnauthorized={handleUnauthorized} />
       )}
+
+      <CompanyDashboard />
 
       <section className="jobs-section">
         <div className="jobs-header">
