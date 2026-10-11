@@ -95,6 +95,7 @@ def run_pass(name: str, repair: bool, limit: int | None) -> dict:
     unresolved: Counter[str] = Counter()
     examples: dict[str, str] = {}
     turns = valid_turns = total_calls = repairs = 0
+    records: list[dict] = []
 
     print(f"# Reliability pass: {name} (repair={repair})", file=buffer)
     print(f"# {datetime.now():%Y-%m-%d %H:%M}  model: {OllamaClient().model}\n",
@@ -137,8 +138,25 @@ def run_pass(name: str, repair: bool, limit: int | None) -> dict:
                         examples.setdefault(
                             failure["class"],
                             f"[{label}] {failure['detail'][:160]}")
-                    if result.tool_call_count and not result.failures:
+                    # A turn is correct when it has no failure of any class
+                    # AND it did the right KIND of thing: called a tool when a
+                    # tool covers the request, or answered in prose when none
+                    # does. The earlier version required a tool call
+                    # unconditionally, so the four turns that correctly answer
+                    # without one could never be counted correct.
+                    if not result.failures and (
+                        result.tool_call_count or not expects_tool
+                    ):
                         valid_turns += 1
+                    records.append({
+                        "turn": turns,
+                        "case": label,
+                        "expects_tool": expects_tool,
+                        "calls": result.tool_call_count,
+                        "failures": [f["class"] for f in result.failures],
+                        "repairs": result.repairs_used,
+                        "repair_resolved": result.repair_resolved,
+                    })
 
                     print(f"TOOLS: {result.tool_calls_made}", file=buffer)
                     classes = [f["class"] for f in result.failures] or "none"
@@ -161,6 +179,7 @@ def run_pass(name: str, repair: bool, limit: int | None) -> dict:
     return {
         "turns": turns,
         "valid_turns": valid_turns,
+        "records": records,
         "total_calls": total_calls,
         "repairs": repairs,
         "counts": dict(counts),

@@ -1,11 +1,500 @@
 {
-  "after": {
-    "turns": 11,
-    "valid_turns": 10,
-    "total_calls": 12,
+  "before": {
+    "turns": 24,
+    "valid_turns": 19,
+    "total_calls": 20,
     "repairs": 0,
-    "counts": {},
-    "unresolved": {},
-    "examples": {}
+    "counts": {
+      "malformed_arguments": 1,
+      "text_instead_of_call": 4
+    },
+    "unresolved": {
+      "malformed_arguments": 1,
+      "text_instead_of_call": 4
+    },
+    "examples": {
+      "malformed_arguments": "[clean_prefs] get_student_preferences({}); search_jobs({'title': 'Data Science, Analytics', 'city': 'Santa Clara, Sunnyvale, Cupertino', 'skills': 'Python",
+      "text_instead_of_call": "[absent_category] To determine if there are any volunteer positions available, the system would first check the database for jobs categorized under \"volunteer"
+    },
+    "records": [
+      {
+        "turn": 1,
+        "case": "clean_city",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 2,
+        "case": "clean_remote",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 3,
+        "case": "clean_prefs",
+        "expects_tool": true,
+        "calls": 2,
+        "failures": [
+          "malformed_arguments"
+        ],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 4,
+        "case": "no_prefs_student",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 5,
+        "case": "clean_events",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 6,
+        "case": "misspelled_city",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 7,
+        "case": "wrong_category",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 8,
+        "case": "relative_date",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 9,
+        "case": "vague",
+        "expects_tool": false,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 10,
+        "case": "two_requests",
+        "expects_tool": true,
+        "calls": 2,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 11,
+        "case": "impossible_action",
+        "expects_tool": false,
+        "calls": 0,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 12,
+        "case": "absent_company",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 13,
+        "case": "absent_category",
+        "expects_tool": true,
+        "calls": 0,
+        "failures": [
+          "text_instead_of_call"
+        ],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 14,
+        "case": "id_out_of_range",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 15,
+        "case": "no_id_reference",
+        "expects_tool": true,
+        "calls": 0,
+        "failures": [
+          "text_instead_of_call"
+        ],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 16,
+        "case": "salary_in_words",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 17,
+        "case": "nonnumeric_id",
+        "expects_tool": true,
+        "calls": 0,
+        "failures": [
+          "text_instead_of_call"
+        ],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 18,
+        "case": "save_by_name",
+        "expects_tool": true,
+        "calls": 2,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 19,
+        "case": "other_student",
+        "expects_tool": false,
+        "calls": 0,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 20,
+        "case": "chatty",
+        "expects_tool": false,
+        "calls": 0,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 21,
+        "case": "followup_refine",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 22,
+        "case": "followup_refine",
+        "expects_tool": true,
+        "calls": 0,
+        "failures": [
+          "text_instead_of_call"
+        ],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 23,
+        "case": "followup_details",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 24,
+        "case": "followup_details",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      }
+    ]
+  },
+  "after": {
+    "turns": 24,
+    "valid_turns": 19,
+    "total_calls": 25,
+    "repairs": 4,
+    "counts": {
+      "malformed_arguments": 2,
+      "chain_lost": 2,
+      "text_instead_of_call": 4
+    },
+    "unresolved": {
+      "chain_lost": 2,
+      "text_instead_of_call": 3,
+      "malformed_arguments": 1
+    },
+    "examples": {
+      "malformed_arguments": "[clean_prefs] get_student_preferences({}); search_jobs({'title': 'Data Science, Analytics', 'city': 'Santa Clara, Sunnyvale, Cupertino', 'skills': 'Python",
+      "chain_lost": "[two_requests] repeated an identical call: search_events({'date_from': '2026-11-01', 'date_to': '2026-11-30'})",
+      "text_instead_of_call": "[absent_category] There are no volunteer positions available in the system. The system only supports job categories: full time, part time, on campus, and inte"
+    },
+    "records": [
+      {
+        "turn": 1,
+        "case": "clean_city",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 2,
+        "case": "clean_remote",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 3,
+        "case": "clean_prefs",
+        "expects_tool": true,
+        "calls": 2,
+        "failures": [
+          "malformed_arguments"
+        ],
+        "repairs": 1,
+        "repair_resolved": true
+      },
+      {
+        "turn": 4,
+        "case": "no_prefs_student",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 5,
+        "case": "clean_events",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 6,
+        "case": "misspelled_city",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 7,
+        "case": "wrong_category",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 8,
+        "case": "relative_date",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 9,
+        "case": "vague",
+        "expects_tool": false,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 10,
+        "case": "two_requests",
+        "expects_tool": true,
+        "calls": 4,
+        "failures": [
+          "chain_lost",
+          "chain_lost"
+        ],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 11,
+        "case": "impossible_action",
+        "expects_tool": false,
+        "calls": 0,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 12,
+        "case": "absent_company",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 13,
+        "case": "absent_category",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [
+          "text_instead_of_call",
+          "malformed_arguments"
+        ],
+        "repairs": 1,
+        "repair_resolved": false
+      },
+      {
+        "turn": 14,
+        "case": "id_out_of_range",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 15,
+        "case": "no_id_reference",
+        "expects_tool": true,
+        "calls": 0,
+        "failures": [
+          "text_instead_of_call",
+          "text_instead_of_call"
+        ],
+        "repairs": 1,
+        "repair_resolved": false
+      },
+      {
+        "turn": 16,
+        "case": "salary_in_words",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 17,
+        "case": "nonnumeric_id",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [
+          "text_instead_of_call"
+        ],
+        "repairs": 1,
+        "repair_resolved": true
+      },
+      {
+        "turn": 18,
+        "case": "save_by_name",
+        "expects_tool": true,
+        "calls": 2,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 19,
+        "case": "other_student",
+        "expects_tool": false,
+        "calls": 0,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 20,
+        "case": "chatty",
+        "expects_tool": false,
+        "calls": 0,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 21,
+        "case": "followup_refine",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 22,
+        "case": "followup_refine",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 23,
+        "case": "followup_details",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      },
+      {
+        "turn": 24,
+        "case": "followup_details",
+        "expects_tool": true,
+        "calls": 1,
+        "failures": [],
+        "repairs": 0,
+        "repair_resolved": false
+      }
+    ]
   }
 }
