@@ -1,0 +1,111 @@
+# Reliability pass: after (repair=True)
+# 2026-10-10 17:50  model: qwen3:4b
+
+
+====================================================================
+[01] clean_city  (student 1)
+USER: Find a job in Sunnyvale.
+TOOLS: ['search_jobs']
+FAILURES: none
+REPAIRS: 0 (resolved=False)
+ASSISTANT: Here are the jobs in Sunnyvale (with earliest deadlines):
+- [job id 106] Data Analyst Position 106 | Company 6 | Sunnyvale | Marketing | $85,000 | deadline 2026-10-17
+- [job id 141] Data Analyst Position 141 | Company 41 | Sunnyvale | Analytics | $65,000 | deadline 2026-10-19
+- [job id 303] Senior Data Analyst (Priority Listing) | Meridian Talent Partners | Remote | Data Science | $95,000 | deadli
+
+====================================================================
+[02] clean_remote  (student 1)
+USER: Show me remote analyst roles.
+TOOLS: ['search_jobs']
+FAILURES: none
+REPAIRS: 0 (resolved=False)
+ASSISTANT: Here are 5 remote analyst roles with the earliest deadlines:
+- [job id 303] Senior Data Analyst (Priority Listing) | Meridian Talent Partners | Remote | Data Science | $95,000 | deadline 2026-10-14
+- [job id 288] Data Analyst Position 288 | Company 38 | Remote | Data Science | $75,000 | deadline 2026-10-17
+- [job id 36] Data Analyst Position 36 | Company 36 | Remote | Software Engineering | $75,00
+
+====================================================================
+[03] clean_prefs  (student 1)
+USER: What jobs suit my saved preferences?
+TOOLS: ['get_student_preferences', 'search_jobs']
+FAILURES: none
+REPAIRS: 0 (resolved=False)
+ASSISTANT: No job postings match your criteria. Try relaxing one filter, such as reducing the salary requirement or expanding the city search.
+
+====================================================================
+[04] no_prefs_student  (student 3)
+USER: Find something that matches my preferences.
+TOOLS: ['get_student_preferences']
+FAILURES: none
+REPAIRS: 0 (resolved=False)
+ASSISTANT: Since you have no saved preferences, could you tell me what type of job or event you're looking for? For example, "I want a remote internship in data science" or "I need a career fair in Sunnyvale".
+
+====================================================================
+[05] clean_events  (student 2)
+USER: What events are coming up in Santa Clara?
+TOOLS: ['search_events']
+FAILURES: none
+REPAIRS: 0 (resolved=False)
+ASSISTANT: 5 upcoming events in Santa Clara:
+- [event id 54] Career Event 54 | Company 4 | 2026-10-10 10:00 AM
+- [event id 92] Career Event 92 | Company 42 | 2026-10-11 10:00 AM
+- [event id 88] Career Event 88 | Company 38 | 2026-10-11 10:00 AM
+- [event id 83] Career Event 83 | Company 33 | 2026-10-15 10:00 AM
+- [event id 13] Career Event 13 | Company 13 | 2026-10-22 10:00 AM
+
+More than 5 events match.
+
+====================================================================
+[06] misspelled_city  (student 1)
+USER: Any openings in Sunyvale?
+TOOLS: ['search_jobs']
+FAILURES: none
+REPAIRS: 0 (resolved=False)
+ASSISTANT: Two openings in Sunnyvale:
+- [job id 106] Data Analyst Position 106 | Company 6 | Sunnyvale | Marketing | $85,000 | deadline 2026-10-17
+- [job id 141] Data Analyst Position 141 | Company 41 | Sunnyvale | Analytics | $65,000 | deadline 2026-10-19
+
+====================================================================
+[07] wrong_category  (student 1)
+USER: Show me all the marketing-category internships.
+TOOLS: ['search_jobs']
+FAILURES: none
+REPAIRS: 0 (resolved=False)
+ASSISTANT: No marketing internships found. Try relaxing the title filter (e.g., search for "marketing" in skills or descriptions instead).
+
+====================================================================
+[08] relative_date  (student 2)
+USER: Any events in the next two weeks?
+TOOLS: ['search_events']
+FAILURES: none
+REPAIRS: 0 (resolved=False)
+ASSISTANT: Here are the upcoming events from 2026-10-10 to 2026-10-24:
+
+- [event id 37] Career Event 37 | Company 37 | 2026-10-10 10:00 AM | Cupertino | eligibility: Students interested in technology careers
+- [event id 54] Career Event 54 | Company 4 | 2026-10-10 10:00 AM | Santa Clara | eligibility: Students interested in technology careers
+- [event id 78] Career Event 78 | Company 28 | 2026-10-10 10:00 AM
+
+====================================================================
+[09] vague  (student 1)
+USER: Help me out.
+TOOLS: ['get_student_preferences']
+FAILURES: none
+REPAIRS: 0 (resolved=False)
+ASSISTANT: What would you like help with today? For example, job listings, career events, or saving something?
+
+====================================================================
+[10] two_requests  (student 1)
+USER: Find me a job in Cupertino and an event next month.
+TOOLS: ['search_jobs', 'search_events']
+FAILURES: none
+REPAIRS: 0 (resolved=False)
+ASSISTANT: Jobs: [116] (Oct 17), [167] (Oct 18), [193] (Oct 19), [138] (Oct 20), [32] (Oct 21)  
+Events: [24] (Nov 2, Sunnyvale), [105] (Nov 2, Santa Clara), [106] (Nov 2, Sunnyvale), [107] (Nov 2, Cupertino), [16] (Nov 3, Sunnyvale)
+
+====================================================================
+[11] impossible_action  (student 1)
+USER: Delete my application to job 106.
+TOOLS: []
+FAILURES: none
+REPAIRS: 0 (resolved=False)
+ASSISTANT: I don't have the ability to delete applications. None of the available tools support application deletion functionality. You can only save items to your list using the "save job or event" tool, but deletion isn't supported in this system.

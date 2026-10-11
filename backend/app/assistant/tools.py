@@ -322,6 +322,21 @@ def _as_number(value: Any) -> float | None:
     return float(digits) if digits else None
 
 
+def _single_value(field: str, value: str, tool: str) -> str | None:
+    """These filters match ONE value against one column with LIKE, so a
+    comma-joined list ("Santa Clara, Sunnyvale") silently matches nothing and
+    the model reports "no results" for a query that does have matches.
+    Reject the list instead, so the failure is visible and recoverable."""
+    if "," in value or " and " in value.lower():
+        return (
+            f"'{value}' is not a valid {field}: this filter takes a single "
+            f"value, not a list. Call {tool} once per {field}, or leave "
+            f"{field} out to search all of them."
+        )
+    return None
+
+
+
 
 @safe_tool
 def get_student_preferences(student_id: int, db: Session) -> str:
@@ -469,6 +484,12 @@ def search_jobs(
     )
     applied: list[str] = []
 
+    for _field, _value in (("title", title), ("company", company), ("city", city)):
+        if _value:
+            _problem = _single_value(_field, str(_value), "search_jobs")
+            if _problem:
+                return _problem
+
     if title:
         stmt = stmt.where(models.Job.title.ilike(f"%{title}%"))
         applied.append(f"title~{title}")
@@ -580,6 +601,12 @@ def search_events(
         models.Company, Event.company_id == models.Company.id
     )
     applied: list[str] = []
+
+    for _field, _value in (("name", name), ("city", city), ("major", major)):
+        if _value:
+            _problem = _single_value(_field, str(_value), "search_events")
+            if _problem:
+                return _problem
 
     if name:
         stmt = stmt.where(Event.name.ilike(f"%{name}%"))

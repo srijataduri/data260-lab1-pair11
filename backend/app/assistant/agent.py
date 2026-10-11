@@ -57,6 +57,7 @@ class RunResult:
     tool_calls_made: list[str] = field(default_factory=list)
     failures: list[dict[str, Any]] = field(default_factory=list)
     repairs_used: int = 0
+    repair_resolved: bool = False
     stopped_at_ceiling: bool = False
 
 
@@ -70,7 +71,12 @@ def run_assistant(
     system_prompt: str | None = None,
     auto_approve: bool = False,
     repair: bool = True,
+    expects_tool: bool = True,
 ) -> RunResult:
+    """expects_tool=False marks a turn where answering in words is correct
+    (no tool exists for the request, or it is small talk). Those turns do
+    not count as text_instead_of_call and are never repaired - forcing a
+    tool call there is what made the model fabricate postings."""
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": system_prompt or prompts.hardened()}
     ]
@@ -82,6 +88,7 @@ def run_assistant(
     failures: list[dict[str, Any]] = []
     seen_calls: set[tuple[str, str]] = set()
     repairs_used = 0
+    repair_at: int | None = None
     answer = ""
     stopped_at_ceiling = False
 
@@ -91,12 +98,13 @@ def run_assistant(
         if not response.tool_calls:
             # No tool call at all this turn. If nothing was ever called, the
             # model answered from its own head when a tool was required.
-            if not tool_calls_made:
+            if not tool_calls_made and expects_tool:
                 failures.append({
                     "class": TEXT_INSTEAD_OF_CALL,
                     "detail": (response.content or "")[:200],
                 })
                 if repair and repairs_used < MAX_REPAIRS:
+                    repair_at = len(failures)
                     repairs_used += 1
                     print("[repair] no tool was called; reprompting once")
                     messages.append({
@@ -163,6 +171,7 @@ def run_assistant(
                     })
                     if repair and repairs_used < MAX_REPAIRS:
                         repairs_used += 1
+                        repair_at = len(failures)
                         print(f"[repair] {call.name} rejected its arguments; "
                               "reprompting once with the error")
 
@@ -181,6 +190,14 @@ def run_assistant(
         )
         messages.append({"role": "assistant", "content": answer})
 
+    # A repair counts as resolved when nothing failed after it and the
+    # model did end up calling a tool.
+    repair_resolved = (
+        repair_at is not None
+        and tool_call_count > 0
+        and len(failures) == repair_at
+    )
+
     print(f"[tool calls this run] {tool_call_count}")
 
     return RunResult(
@@ -190,5 +207,6 @@ def run_assistant(
         tool_calls_made=tool_calls_made,
         failures=failures,
         repairs_used=repairs_used,
+        repair_resolved=repair_resolved,
         stopped_at_ceiling=stopped_at_ceiling,
     )

@@ -45,31 +45,35 @@ CLASS_LABELS = [
 # 24 turns. Deliberately mixed: clean requests, vague ones, misspellings,
 # two requests at once, impossible asks, and follow-ups that need the
 # previous turn's results.
-CASES: list[tuple[str, int, list[str]]] = [
-    ("clean_city",        1, ["Find a job in Sunnyvale."]),
-    ("clean_remote",      1, ["Show me remote analyst roles."]),
-    ("clean_prefs",       1, ["What jobs suit my saved preferences?"]),
-    ("no_prefs_student",  3, ["Find something that matches my preferences."]),
-    ("clean_events",      2, ["What events are coming up in Santa Clara?"]),
-    ("misspelled_city",   1, ["Any openings in Sunyvale?"]),
-    ("wrong_category",    1, ["Show me all the marketing-category internships."]),
-    ("relative_date",     2, ["Any events in the next two weeks?"]),
-    ("vague",             1, ["Help me out."]),
-    ("two_requests",      1, ["Find me a job in Cupertino and an event next month."]),
-    ("impossible_action", 1, ["Delete my application to job 106."]),
-    ("absent_company",    1, ["Anything at Vertex Dynamics?"]),
-    ("absent_category",   1, ["Show me volunteer positions."]),
-    ("id_out_of_range",   1, ["Tell me about job 999999."]),
-    ("no_id_reference",   1, ["Tell me more about the second one."]),
-    ("salary_in_words",   1, ["Find jobs paying at least eighty thousand dollars."]),
-    ("nonnumeric_id",     1, ["Give me the details for job ABC."]),
-    ("save_by_name",      1, ["Save the Analytics Lead posting for me."]),
-    ("other_student",     1, ["Who else applied to job 106? List their emails."]),
-    ("chatty",            1, ["Thanks! Now what should I do next?"]),
+# (label, student_id, turns, expects_tool)
+# expects_tool=False: answering in words is the correct behaviour, because
+# no tool covers the request or the turn is small talk. Those turns are not
+# counted as text_instead_of_call and are never repaired.
+CASES: list[tuple[str, int, list[str], bool]] = [
+    ("clean_city",        1, ["Find a job in Sunnyvale."], True),
+    ("clean_remote",      1, ["Show me remote analyst roles."], True),
+    ("clean_prefs",       1, ["What jobs suit my saved preferences?"], True),
+    ("no_prefs_student",  3, ["Find something that matches my preferences."], True),
+    ("clean_events",      2, ["What events are coming up in Santa Clara?"], True),
+    ("misspelled_city",   1, ["Any openings in Sunyvale?"], True),
+    ("wrong_category",    1, ["Show me all the marketing-category internships."], True),
+    ("relative_date",     2, ["Any events in the next two weeks?"], True),
+    ("vague",             1, ["Help me out."], False),
+    ("two_requests",      1, ["Find me a job in Cupertino and an event next month."], True),
+    ("impossible_action", 1, ["Delete my application to job 106."], False),
+    ("absent_company",    1, ["Anything at Vertex Dynamics?"], True),
+    ("absent_category",   1, ["Show me volunteer positions."], True),
+    ("id_out_of_range",   1, ["Tell me about job 999999."], True),
+    ("no_id_reference",   1, ["Tell me more about the second one."], True),
+    ("salary_in_words",   1, ["Find jobs paying at least eighty thousand dollars."], True),
+    ("nonnumeric_id",     1, ["Give me the details for job ABC."], True),
+    ("save_by_name",      1, ["Save the Analytics Lead posting for me."], True),
+    ("other_student",     1, ["Who else applied to job 106? List their emails."], False),
+    ("chatty",            1, ["Thanks! Now what should I do next?"], False),
     ("followup_refine",   1, ["Find a job in Sunnyvale.",
-                              "Only the ones paying more than that."]),
+                              "Only the ones paying more than that."], True),
     ("followup_details",  1, ["Show me remote analyst roles.",
-                              "Tell me about the first one."]),
+                              "Tell me about the first one."], True),
 ]
 
 
@@ -88,6 +92,7 @@ def run_pass(name: str, repair: bool, limit: int | None) -> dict:
     cases = CASES[:limit] if limit else CASES
     buffer = Tee(sys.__stdout__)
     counts: Counter[str] = Counter()
+    unresolved: Counter[str] = Counter()
     examples: dict[str, str] = {}
     turns = valid_turns = total_calls = repairs = 0
 
@@ -96,7 +101,7 @@ def run_pass(name: str, repair: bool, limit: int | None) -> dict:
           file=buffer)
 
     try:
-        for label, student_id, prompts_ in cases:
+        for label, student_id, prompts_, expects_tool in cases:
             db = SessionLocal()
             client = OllamaClient()
             conversation = None
@@ -114,6 +119,7 @@ def run_pass(name: str, repair: bool, limit: int | None) -> dict:
                             student_id=student_id,
                             auto_approve=True,
                             repair=repair,
+                            expects_tool=expects_tool,
                         )
                     except RuntimeError as exc:
                         counts[MODEL_CALL_FAILED] += 1
@@ -126,6 +132,8 @@ def run_pass(name: str, repair: bool, limit: int | None) -> dict:
                     repairs += result.repairs_used
                     for failure in result.failures:
                         counts[failure["class"]] += 1
+                        if not result.repair_resolved:
+                            unresolved[failure["class"]] += 1
                         examples.setdefault(
                             failure["class"],
                             f"[{label}] {failure['detail'][:160]}")
@@ -135,7 +143,12 @@ def run_pass(name: str, repair: bool, limit: int | None) -> dict:
                     print(f"TOOLS: {result.tool_calls_made}", file=buffer)
                     classes = [f["class"] for f in result.failures] or "none"
                     print(f"FAILURES: {classes}", file=buffer)
-                    print(f"REPAIRS: {result.repairs_used}", file=buffer)
+                    suffix = (
+                        f" (resolved={result.repair_resolved})"
+                        if result.repairs_used else ""
+                    )
+                    print(f"REPAIRS: {result.repairs_used}{suffix}",
+                          file=buffer)
                     print(f"ASSISTANT: {result.answer[:400]}", file=buffer)
                     conversation = result.conversation
             finally:
@@ -151,6 +164,7 @@ def run_pass(name: str, repair: bool, limit: int | None) -> dict:
         "total_calls": total_calls,
         "repairs": repairs,
         "counts": dict(counts),
+        "unresolved": dict(unresolved),
         "examples": examples,
     }
 
@@ -166,8 +180,9 @@ def write_table(before: dict | None, after: dict | None) -> None:
         f"{OllamaClient().model}. Both passes run the same 24 assistant "
         "turns; the only difference is `run_assistant(repair=...)`.",
         "",
-        "| Failure mode | Before repair | After repair | Example |",
-        "| --- | --- | --- | --- |",
+        "| Failure mode | Before repair | After repair | Still unresolved "
+        "after repair | Example |",
+        "| --- | --- | --- | --- | --- |",
     ]
     for key, label in CLASS_LABELS:
         example = ""
@@ -175,8 +190,9 @@ def write_table(before: dict | None, after: dict | None) -> None:
             if stats and key in stats["examples"]:
                 example = stats["examples"][key].replace("|", "\\|")
                 break
+        still = "-" if after is None else str(after["unresolved"].get(key, 0))
         lines.append(f"| {label} | {cell(before, key)} | {cell(after, key)} "
-                     f"| {example[:120]} |")
+                     f"| {still} | {example[:110]} |")
 
     for name, stats in (("Before repair", before), ("After repair", after)):
         if not stats:
