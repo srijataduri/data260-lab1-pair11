@@ -235,3 +235,20 @@ class JobUpdate(BaseModel):
     category: str | None = None
     skills: str | None = None
     is_remote: bool | None = None
+
+class EventCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    description: str
+    event_date: date
+    event_time: str = Field(min_length=2, max_length=20)
+    location: str = Field(min_length=2, max_length=120)
+    eligibility: str | None = None
+
+
+class EventUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=200)
+    description: str | None = None
+    event_date: date | None = None
+    event_time: str | None = Field(default=None, min_length=2, max_length=20)
+    location: str | None = Field(default=None, min_length=2, max_length=120)
+    eligibility: str | None = None
