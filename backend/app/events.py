@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from .database import get_db
 from .dependencies import get_current_company, get_current_student
+from .models import Event, EventRegistration
 from .schemas import (
     EventCreate,
     EventRegistrationResponse,
