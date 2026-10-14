@@ -656,3 +656,118 @@ textarea:focus {
     flex-direction: column;
   }
 }
+
+.company-management-card {
+  margin-top: 24px;
+  padding: 28px;
+  background: white;
+  border: 1px solid #e3e8f2;
+  border-radius: 18px;
+  box-shadow: 0 12px 30px rgba(36, 59, 128, 0.08);
+}
+
+.job-management-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.job-management-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-weight: 600;
+}
+
+.full-width-field {
+  grid-column: 1 / -1;
+}
+
+.job-management-form textarea {
+  resize: vertical;
+}
+
+.checkbox-label {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 10px !important;
+}
+
+.checkbox-label input {
+  width: auto;
+}
+
+.job-form-actions {
+  display: flex;
+  gap: 12px;
+  grid-column: 1 / -1;
+}
+
+.secondary-button,
+.danger-button {
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.secondary-button {
+  color: #1e3a8a;
+  background: #dbeafe;
+}
+
+.secondary-button:hover {
+  background: #bfdbfe;
+}
+
+.danger-button {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.danger-button:hover {
+  background: #fecaca;
+}
+
+.managed-jobs-heading {
+  margin-top: 30px;
+}
+
+.managed-job-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.managed-job-card {
+  padding: 18px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.managed-job-card h4 {
+  margin-top: 0;
+  color: #1f3f91;
+}
+
+.managed-job-card p {
+  margin: 8px 0;
+}
+
+.job-card-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+@media (max-width: 760px) {
+  .job-management-form {
+    grid-template-columns: 1fr;
+  }
+
+  .full-width-field,
+  .job-form-actions {
+    grid-column: auto;
+  }
+}

@@ -2,6 +2,18 @@ import { useEffect, useState } from "react";
 
 const API = "http://127.0.0.1:9110";
 
+const emptyJob = {
+  title: "",
+  posting_date: "",
+  deadline: "",
+  location: "",
+  salary: "",
+  description: "",
+  category: "Internship",
+  skills: "",
+  is_remote: false,
+};
+
 function CompanyDashboard() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -10,31 +22,46 @@ function CompanyDashboard() {
   const [profile, setProfile] = useState(null);
   const [applications, setApplications] = useState([]);
   const [students, setStudents] = useState([]);
+  const [jobs, setJobs] = useState([]);
 
   const [message, setMessage] = useState("");
   const [studentMessage, setStudentMessage] = useState("");
+  const [jobMessage, setJobMessage] = useState("");
 
   const [studentQuery, setStudentQuery] = useState("");
   const [studentCity, setStudentCity] = useState("");
   const [studentMajor, setStudentMajor] = useState("");
   const [studentSkill, setStudentSkill] = useState("");
 
+  const [jobForm, setJobForm] = useState(emptyJob);
+  const [editingJobId, setEditingJobId] = useState(null);
+
   async function loadCompanyData(token) {
     const headers = {
       Authorization: `Bearer ${token}`,
     };
 
-    const [profileResponse, applicationsResponse] = await Promise.all([
+    const [
+      profileResponse,
+      applicationsResponse,
+      jobsResponse,
+    ] = await Promise.all([
       fetch(`${API}/students/company/me/profile`, { headers }),
       fetch(`${API}/applications/company`, { headers }),
+      fetch(`${API}/jobs/company`, { headers }),
     ]);
 
-    if (!profileResponse.ok || !applicationsResponse.ok) {
+    if (
+      !profileResponse.ok ||
+      !applicationsResponse.ok ||
+      !jobsResponse.ok
+    ) {
       throw new Error("Unable to load company data.");
     }
 
     setProfile(await profileResponse.json());
     setApplications(await applicationsResponse.json());
+    setJobs(await jobsResponse.json());
   }
 
   useEffect(() => {
@@ -76,6 +103,7 @@ function CompanyDashboard() {
       }
 
       localStorage.setItem("company_access_token", data.access_token);
+
       await loadCompanyData(data.access_token);
 
       setLoggedIn(true);
@@ -92,6 +120,7 @@ function CompanyDashboard() {
     setProfile(null);
     setApplications([]);
     setStudents([]);
+    setJobs([]);
     setMessage("Company logged out.");
   }
 
@@ -100,11 +129,6 @@ function CompanyDashboard() {
     setStudentMessage("");
 
     const token = localStorage.getItem("company_access_token");
-
-    if (!token) {
-      setStudentMessage("Please log in as a company first.");
-      return;
-    }
 
     const params = new URLSearchParams({
       page: "1",
@@ -128,7 +152,7 @@ function CompanyDashboard() {
     }
 
     try {
-      const response = await fetch(`${API}/students?${params.toString()}`, {
+      const response = await fetch(`${API}/students?${params}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -197,6 +221,134 @@ function CompanyDashboard() {
     }
   }
 
+  function handleJobChange(event) {
+    const { name, value, type, checked } = event.target;
+
+    setJobForm((currentJob) => ({
+      ...currentJob,
+      [name]: type === "checkbox" ? checked : value,
+    }));
+  }
+
+  function resetJobForm() {
+    setJobForm(emptyJob);
+    setEditingJobId(null);
+  }
+
+  function editJob(job) {
+    setEditingJobId(job.id);
+
+    setJobForm({
+      title: job.title || "",
+      posting_date: job.posting_date || "",
+      deadline: job.deadline || "",
+      location: job.location || "",
+      salary: job.salary || "",
+      description: job.description || "",
+      category: job.category || "Internship",
+      skills: job.skills || "",
+      is_remote: Boolean(job.is_remote),
+    });
+
+    window.scrollTo({
+      top: document.body.scrollHeight,
+      behavior: "smooth",
+    });
+  }
+
+  async function saveJob(event) {
+    event.preventDefault();
+    setJobMessage("");
+
+    const token = localStorage.getItem("company_access_token");
+
+    const payload = {
+      title: jobForm.title,
+      posting_date: jobForm.posting_date || null,
+      deadline: jobForm.deadline,
+      location: jobForm.location,
+      salary: jobForm.salary ? Number(jobForm.salary) : null,
+      description: jobForm.description,
+      category: jobForm.category,
+      skills: jobForm.skills || null,
+      is_remote: jobForm.is_remote,
+    };
+
+    try {
+      const url = editingJobId
+        ? `${API}/jobs/${editingJobId}`
+        : `${API}/jobs`;
+
+      const response = await fetch(url, {
+        method: editingJobId ? "PUT" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setJobMessage(data.detail || "Unable to save job.");
+        return;
+      }
+
+      if (editingJobId) {
+        setJobs((currentJobs) =>
+          currentJobs.map((job) =>
+            job.id === editingJobId ? data : job
+          )
+        );
+        setJobMessage("Job updated successfully.");
+      } else {
+        setJobs((currentJobs) => [data, ...currentJobs]);
+        setJobMessage("Job created successfully.");
+      }
+
+      resetJobForm();
+    } catch {
+      setJobMessage("Unable to connect to the backend.");
+    }
+  }
+
+  async function deleteJob(jobId) {
+    const shouldDelete = window.confirm(
+      "Are you sure you want to delete this job?"
+    );
+
+    if (!shouldDelete) {
+      return;
+    }
+
+    const token = localStorage.getItem("company_access_token");
+
+    try {
+      const response = await fetch(`${API}/jobs/${jobId}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setJobMessage(data.detail || "Unable to delete job.");
+        return;
+      }
+
+      setJobs((currentJobs) =>
+        currentJobs.filter((job) => job.id !== jobId)
+      );
+
+      setJobMessage("Job deleted successfully.");
+    } catch {
+      setJobMessage("Unable to connect to the backend.");
+    }
+  }
+
   function getStudentName(application) {
     return (
       application.student?.name ||
@@ -220,7 +372,7 @@ function CompanyDashboard() {
           <h2>Company Login</h2>
 
           <p className="section-subtitle">
-            Sign in to manage applicants and company information.
+            Sign in to manage applicants, jobs, and company information.
           </p>
 
           <form className="company-login-form" onSubmit={handleLogin}>
@@ -264,7 +416,7 @@ function CompanyDashboard() {
           <p className="eyebrow">Company Portal</p>
           <h2>{profile?.name || "Company Dashboard"}</h2>
           <p className="section-subtitle">
-            Manage applicants, company information, and student searches.
+            Manage jobs, applicants, company information, and students.
           </p>
         </div>
 
@@ -360,6 +512,183 @@ function CompanyDashboard() {
             </div>
           )}
         </div>
+      </div>
+
+      <div className="company-management-card">
+        <h3>Manage Jobs</h3>
+
+        <p className="section-subtitle">
+          Create, update, and delete jobs for your company.
+        </p>
+
+        {jobMessage && <p className="company-message">{jobMessage}</p>}
+
+        <form className="job-management-form" onSubmit={saveJob}>
+          <label>
+            Job title
+            <input
+              name="title"
+              value={jobForm.title}
+              onChange={handleJobChange}
+              placeholder="Data Analyst Internship"
+              required
+            />
+          </label>
+
+          <label>
+            Posting date
+            <input
+              type="date"
+              name="posting_date"
+              value={jobForm.posting_date}
+              onChange={handleJobChange}
+            />
+          </label>
+
+          <label>
+            Deadline
+            <input
+              type="date"
+              name="deadline"
+              value={jobForm.deadline}
+              onChange={handleJobChange}
+              required
+            />
+          </label>
+
+          <label>
+            Location
+            <input
+              name="location"
+              value={jobForm.location}
+              onChange={handleJobChange}
+              placeholder="Santa Clara"
+              required
+            />
+          </label>
+
+          <label>
+            Salary
+            <input
+              type="number"
+              name="salary"
+              value={jobForm.salary}
+              onChange={handleJobChange}
+              placeholder="85000"
+              min="0"
+            />
+          </label>
+
+          <label>
+            Category
+            <select
+              name="category"
+              value={jobForm.category}
+              onChange={handleJobChange}
+              required
+            >
+              <option value="Full Time">Full Time</option>
+              <option value="Part Time">Part Time</option>
+              <option value="On Campus">On Campus</option>
+              <option value="Internship">Internship</option>
+            </select>
+          </label>
+
+          <label>
+            Skills
+            <input
+              name="skills"
+              value={jobForm.skills}
+              onChange={handleJobChange}
+              placeholder="Python, SQL"
+            />
+          </label>
+
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              name="is_remote"
+              checked={jobForm.is_remote}
+              onChange={handleJobChange}
+            />
+            Remote position
+          </label>
+
+          <label className="full-width-field">
+            Description
+            <textarea
+              name="description"
+              value={jobForm.description}
+              onChange={handleJobChange}
+              placeholder="Describe the responsibilities and qualifications."
+              rows="4"
+              required
+            />
+          </label>
+
+          <div className="job-form-actions">
+            <button type="submit" className="primary-button">
+              {editingJobId ? "Update Job" : "Create Job"}
+            </button>
+
+            {editingJobId && (
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={resetJobForm}
+              >
+                Cancel Edit
+              </button>
+            )}
+          </div>
+        </form>
+
+        <h4 className="managed-jobs-heading">Your Jobs</h4>
+
+        {jobs.length === 0 ? (
+          <p>No jobs posted yet.</p>
+        ) : (
+          <div className="managed-job-grid">
+            {jobs.map((job) => (
+              <article className="managed-job-card" key={job.id}>
+                <h4>{job.title}</h4>
+
+                <p>
+                  <strong>Category:</strong> {job.category}
+                </p>
+
+                <p>
+                  <strong>Location:</strong> {job.location}
+                </p>
+
+                <p>
+                  <strong>Deadline:</strong> {job.deadline}
+                </p>
+
+                <p>
+                  <strong>Salary:</strong>{" "}
+                  {job.salary ? `$${job.salary}` : "Not provided"}
+                </p>
+
+                <div className="job-card-actions">
+                  <button
+                    className="secondary-button"
+                    onClick={() => editJob(job)}
+                  >
+                    Edit
+                  </button>
+
+                  <button
+                    className="danger-button"
+                    onClick={() => deleteJob(job.id)}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="student-search-card">
