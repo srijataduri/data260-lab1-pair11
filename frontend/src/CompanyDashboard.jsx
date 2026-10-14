@@ -14,6 +14,15 @@ const emptyJob = {
   is_remote: false,
 };
 
+const emptyEvent = {
+  name: "",
+  description: "",
+  event_date: "",
+  event_time: "",
+  location: "",
+  eligibility: "",
+};
+
 function CompanyDashboard() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -23,10 +32,12 @@ function CompanyDashboard() {
   const [applications, setApplications] = useState([]);
   const [students, setStudents] = useState([]);
   const [jobs, setJobs] = useState([]);
+  const [events, setEvents] = useState([]);
 
   const [message, setMessage] = useState("");
   const [studentMessage, setStudentMessage] = useState("");
   const [jobMessage, setJobMessage] = useState("");
+  const [eventMessage, setEventMessage] = useState("");
 
   const [studentQuery, setStudentQuery] = useState("");
   const [studentCity, setStudentCity] = useState("");
@@ -35,6 +46,9 @@ function CompanyDashboard() {
 
   const [jobForm, setJobForm] = useState(emptyJob);
   const [editingJobId, setEditingJobId] = useState(null);
+
+  const [eventForm, setEventForm] = useState(emptyEvent);
+  const [editingEventId, setEditingEventId] = useState(null);
 
   async function loadCompanyData(token) {
     const headers = {
@@ -45,16 +59,19 @@ function CompanyDashboard() {
       profileResponse,
       applicationsResponse,
       jobsResponse,
+      eventsResponse,
     ] = await Promise.all([
       fetch(`${API}/students/company/me/profile`, { headers }),
       fetch(`${API}/applications/company`, { headers }),
       fetch(`${API}/jobs/company`, { headers }),
+      fetch(`${API}/events/company`, { headers }),
     ]);
 
     if (
       !profileResponse.ok ||
       !applicationsResponse.ok ||
-      !jobsResponse.ok
+      !jobsResponse.ok ||
+      !eventsResponse.ok
     ) {
       throw new Error("Unable to load company data.");
     }
@@ -62,6 +79,7 @@ function CompanyDashboard() {
     setProfile(await profileResponse.json());
     setApplications(await applicationsResponse.json());
     setJobs(await jobsResponse.json());
+    setEvents(await eventsResponse.json());
   }
 
   useEffect(() => {
@@ -121,6 +139,7 @@ function CompanyDashboard() {
     setApplications([]);
     setStudents([]);
     setJobs([]);
+    setEvents([]);
     setMessage("Company logged out.");
   }
 
@@ -314,11 +333,7 @@ function CompanyDashboard() {
   }
 
   async function deleteJob(jobId) {
-    const shouldDelete = window.confirm(
-      "Are you sure you want to delete this job?"
-    );
-
-    if (!shouldDelete) {
+    if (!window.confirm("Are you sure you want to delete this job?")) {
       return;
     }
 
@@ -349,6 +364,124 @@ function CompanyDashboard() {
     }
   }
 
+  function handleEventChange(event) {
+    const { name, value } = event.target;
+
+    setEventForm((currentEvent) => ({
+      ...currentEvent,
+      [name]: value,
+    }));
+  }
+
+  function resetEventForm() {
+    setEventForm(emptyEvent);
+    setEditingEventId(null);
+  }
+
+  function editEvent(event) {
+    setEditingEventId(event.id);
+
+    setEventForm({
+      name: event.name || "",
+      description: event.description || "",
+      event_date: event.event_date || "",
+      event_time: event.event_time || "",
+      location: event.location || "",
+      eligibility: event.eligibility || "",
+    });
+
+    window.scrollTo({
+      top: document.body.scrollHeight,
+      behavior: "smooth",
+    });
+  }
+
+  async function saveEvent(event) {
+    event.preventDefault();
+    setEventMessage("");
+
+    const token = localStorage.getItem("company_access_token");
+
+    const payload = {
+      name: eventForm.name,
+      description: eventForm.description,
+      event_date: eventForm.event_date,
+      event_time: eventForm.event_time,
+      location: eventForm.location,
+      eligibility: eventForm.eligibility || null,
+    };
+
+    try {
+      const url = editingEventId
+        ? `${API}/events/${editingEventId}`
+        : `${API}/events`;
+
+      const response = await fetch(url, {
+        method: editingEventId ? "PUT" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setEventMessage(data.detail || "Unable to save event.");
+        return;
+      }
+
+      if (editingEventId) {
+        setEvents((currentEvents) =>
+          currentEvents.map((currentEvent) =>
+            currentEvent.id === editingEventId ? data : currentEvent
+          )
+        );
+        setEventMessage("Event updated successfully.");
+      } else {
+        setEvents((currentEvents) => [data, ...currentEvents]);
+        setEventMessage("Event created successfully.");
+      }
+
+      resetEventForm();
+    } catch {
+      setEventMessage("Unable to connect to the backend.");
+    }
+  }
+
+  async function deleteEvent(eventId) {
+    if (!window.confirm("Are you sure you want to delete this event?")) {
+      return;
+    }
+
+    const token = localStorage.getItem("company_access_token");
+
+    try {
+      const response = await fetch(`${API}/events/${eventId}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setEventMessage(data.detail || "Unable to delete event.");
+        return;
+      }
+
+      setEvents((currentEvents) =>
+        currentEvents.filter((currentEvent) => currentEvent.id !== eventId)
+      );
+
+      setEventMessage("Event deleted successfully.");
+    } catch {
+      setEventMessage("Unable to connect to the backend.");
+    }
+  }
+
   function getStudentName(application) {
     return (
       application.student?.name ||
@@ -372,7 +505,7 @@ function CompanyDashboard() {
           <h2>Company Login</h2>
 
           <p className="section-subtitle">
-            Sign in to manage applicants, jobs, and company information.
+            Sign in to manage applicants, jobs, events, and company information.
           </p>
 
           <form className="company-login-form" onSubmit={handleLogin}>
@@ -416,7 +549,7 @@ function CompanyDashboard() {
           <p className="eyebrow">Company Portal</p>
           <h2>{profile?.name || "Company Dashboard"}</h2>
           <p className="section-subtitle">
-            Manage jobs, applicants, company information, and students.
+            Manage jobs, events, applicants, company information, and students.
           </p>
         </div>
 
@@ -681,6 +814,151 @@ function CompanyDashboard() {
                   <button
                     className="danger-button"
                     onClick={() => deleteJob(job.id)}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="company-management-card">
+        <h3>Manage Events</h3>
+
+        <p className="section-subtitle">
+          Create, update, and delete events for your company.
+        </p>
+
+        {eventMessage && (
+          <p className="company-message">{eventMessage}</p>
+        )}
+
+        <form className="job-management-form" onSubmit={saveEvent}>
+          <label>
+            Event name
+            <input
+              name="name"
+              value={eventForm.name}
+              onChange={handleEventChange}
+              placeholder="Data Career Networking Night"
+              required
+            />
+          </label>
+
+          <label>
+            Event date
+            <input
+              type="date"
+              name="event_date"
+              value={eventForm.event_date}
+              onChange={handleEventChange}
+              required
+            />
+          </label>
+
+          <label>
+            Event time
+            <input
+              name="event_time"
+              value={eventForm.event_time}
+              onChange={handleEventChange}
+              placeholder="6:00 PM"
+              required
+            />
+          </label>
+
+          <label>
+            Location
+            <input
+              name="location"
+              value={eventForm.location}
+              onChange={handleEventChange}
+              placeholder="Santa Clara"
+              required
+            />
+          </label>
+
+          <label className="full-width-field">
+            Eligibility
+            <input
+              name="eligibility"
+              value={eventForm.eligibility}
+              onChange={handleEventChange}
+              placeholder="Open to Computer Science and Data Science students"
+            />
+          </label>
+
+          <label className="full-width-field">
+            Description
+            <textarea
+              name="description"
+              value={eventForm.description}
+              onChange={handleEventChange}
+              placeholder="Describe the event."
+              rows="4"
+              required
+            />
+          </label>
+
+          <div className="job-form-actions">
+            <button type="submit" className="primary-button">
+              {editingEventId ? "Update Event" : "Create Event"}
+            </button>
+
+            {editingEventId && (
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={resetEventForm}
+              >
+                Cancel Edit
+              </button>
+            )}
+          </div>
+        </form>
+
+        <h4 className="managed-jobs-heading">Your Events</h4>
+
+        {events.length === 0 ? (
+          <p>No events posted yet.</p>
+        ) : (
+          <div className="managed-job-grid">
+            {events.map((event) => (
+              <article className="managed-job-card" key={event.id}>
+                <h4>{event.name}</h4>
+
+                <p>
+                  <strong>Date:</strong> {event.event_date}
+                </p>
+
+                <p>
+                  <strong>Time:</strong> {event.event_time}
+                </p>
+
+                <p>
+                  <strong>Location:</strong> {event.location}
+                </p>
+
+                <p>
+                  <strong>Eligibility:</strong>{" "}
+                  {event.eligibility || "All students"}
+                </p>
+
+                <p>{event.description}</p>
+
+                <div className="job-card-actions">
+                  <button
+                    className="secondary-button"
+                    onClick={() => editEvent(event)}
+                  >
+                    Edit
+                  </button>
+
+                  <button
+                    className="danger-button"
+                    onClick={() => deleteEvent(event.id)}
                   >
                     Delete
                   </button>
