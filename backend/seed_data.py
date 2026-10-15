@@ -22,9 +22,54 @@ TARGET_JOBS = 300
 TARGET_APPLICATIONS = 1500
 TARGET_EVENTS = 100
 
-CITIES = ["Santa Clara", "Sunnyvale", "Cupertino"]
-CATEGORIES = ["Data Science", "Software Engineering", "Analytics", "Marketing"]
-SKILLS = ["Python, SQL", "Python, Machine Learning", "JavaScript, React", "SQL, Tableau"]
+CITIES = [
+    "Santa Clara",
+    "Sunnyvale",
+    "Cupertino",
+]
+
+EMPLOYMENT_TYPES = [
+    "Full Time",
+    "Part Time",
+    "On Campus",
+    "Internship",
+]
+
+JOB_ROLES = [
+    "Data Science Analyst",
+    "Software Engineering Intern",
+    "Business Intelligence Analyst",
+    "Marketing Data Analyst",
+    "Machine Learning Assistant",
+    "Data Visualization Analyst",
+    "Database Analyst",
+    "Product Analytics Associate",
+]
+
+SKILLS = [
+    "Python, SQL",
+    "Python, Machine Learning",
+    "JavaScript, React",
+    "SQL, Tableau",
+]
+
+MAJORS = [
+    "Computer Science",
+    "Data Science",
+    "Data Analytics",
+    "Information Systems",
+    "Business Analytics",
+    "Software Engineering",
+]
+
+EVENT_ELIGIBILITY = [
+    "Open to Computer Science and Data Science students",
+    "Open to Data Analytics and Business Analytics students",
+    "Open to Software Engineering and Information Systems students",
+    "Open to all students interested in technology careers",
+    "Open to Computer Science students",
+    "Open to Data Science students",
+]
 
 
 def seed_data() -> None:
@@ -48,10 +93,10 @@ def seed_data() -> None:
                     city=rng.choice(CITIES),
                     state="California",
                     country="United States",
-                    major="Data Analytics",
-                    graduation_year=2027,
-                    cgpa=Decimal("3.50"),
-                    skillset="Python, SQL, Machine Learning",
+                    major=rng.choice(MAJORS),
+                    graduation_year=rng.choice([2026, 2027, 2028]),
+                    cgpa=Decimal(str(rng.choice([3.20, 3.50, 3.70, 3.90]))),
+                    skillset=rng.choice(SKILLS),
                 )
             )
 
@@ -71,23 +116,32 @@ def seed_data() -> None:
         db.add_all(companies)
         db.flush()
 
-        jobs = list(db.scalars(select(Job)).all())
         today = date.today()
+
+        jobs = list(db.scalars(select(Job)).all())
 
         for number in range(len(jobs) + 1, TARGET_JOBS + 1):
             company = companies[(number - 1) % len(companies)]
-            posting_date = today - timedelta(days=rng.randint(1, 120))
+            employment_type = EMPLOYMENT_TYPES[
+                (number - 1) % len(EMPLOYMENT_TYPES)
+            ]
+            job_role = JOB_ROLES[(number - 1) % len(JOB_ROLES)]
 
             jobs.append(
                 Job(
                     company_id=company.id,
-                    title=f"Data Analyst Position {number}",
-                    posting_date=posting_date,
+                    title=f"{job_role} - {employment_type} {number}",
+                    posting_date=today - timedelta(days=rng.randint(1, 120)),
                     deadline=today + timedelta(days=rng.randint(7, 90)),
                     location=rng.choice(CITIES),
-                    salary=Decimal(str(rng.choice([65000, 75000, 85000, 95000]))),
-                    description="Analyze data and create useful business insights.",
-                    category=rng.choice(CATEGORIES),
+                    salary=Decimal(
+                        str(rng.choice([65000, 75000, 85000, 95000]))
+                    ),
+                    description=(
+                        f"Work as a {job_role.lower()} and contribute "
+                        "to useful business insights."
+                    ),
+                    category=employment_type,
                     skills=rng.choice(SKILLS),
                     is_remote=rng.choice([True, False]),
                 )
@@ -96,9 +150,24 @@ def seed_data() -> None:
         db.add_all(jobs)
         db.flush()
 
+        # Update all existing jobs as well, not only newly-created jobs.
+        for index, job in enumerate(jobs, start=1):
+            employment_type = EMPLOYMENT_TYPES[
+                (index - 1) % len(EMPLOYMENT_TYPES)
+            ]
+            job_role = JOB_ROLES[(index - 1) % len(JOB_ROLES)]
+
+            job.title = f"{job_role} - {employment_type} {index}"
+            job.category = employment_type
+            job.description = (
+                f"Work as a {job_role.lower()} and contribute "
+                "to useful business insights."
+            )
+
         existing_applications = list(
             db.scalars(select(Application)).all()
         )
+
         existing_pairs = {
             (application.student_id, application.job_id)
             for application in existing_applications
@@ -110,6 +179,7 @@ def seed_data() -> None:
             for job in jobs
             if (student.id, job.id) not in existing_pairs
         ]
+
         rng.shuffle(pairs)
 
         applications_needed = max(
@@ -123,7 +193,14 @@ def seed_data() -> None:
                     student_id=student_id,
                     job_id=job_id,
                     resume_path=f"resumes/student_{student_id}.pdf",
-                    status=rng.choice(["Pending", "Reviewed", "Accepted", "Rejected"]),
+                    status=rng.choice(
+                        [
+                            "Pending",
+                            "Reviewed",
+                            "Accepted",
+                            "Rejected",
+                        ]
+                    ),
                 )
             )
 
@@ -136,34 +213,80 @@ def seed_data() -> None:
                 Event(
                     company_id=company.id,
                     name=f"Career Event {number}",
-                    description="Career and networking event for students.",
+                    description=(
+                        "Career and networking event for students."
+                    ),
                     event_date=today + timedelta(days=rng.randint(1, 120)),
-                    event_time="10:00 AM",
+                    event_time=rng.choice(
+                        ["10:00 AM", "1:00 PM", "3:00 PM"]
+                    ),
                     location=rng.choice(CITIES),
-                    eligibility="Students interested in technology careers",
+                    eligibility=EVENT_ELIGIBILITY[
+                        (number - 1) % len(EVENT_ELIGIBILITY)
+                    ],
                 )
             )
 
         db.add_all(events)
         db.flush()
 
-        existing_preference_students = set(
-            db.scalars(
-                select(StudentPreference.student_id)
+        # Update eligibility for existing events too.
+        for index, event in enumerate(events, start=1):
+            event.eligibility = EVENT_ELIGIBILITY[
+                (index - 1) % len(EVENT_ELIGIBILITY)
+            ]
+
+        # Keep approximately one-third of students without preferences.
+        existing_preferences = {
+            preference.student_id: preference
+            for preference in db.scalars(
+                select(StudentPreference)
             ).all()
-        )
+        }
 
         for student in students:
-            if student.id not in existing_preference_students:
+            # Every third student has no saved preferences.
+            if student.id % 3 == 0:
+                preference = existing_preferences.get(student.id)
+
+                if preference is not None:
+                    db.delete(preference)
+
+                continue
+
+            first_city = CITIES[(student.id - 1) % len(CITIES)]
+            preferred_cities = [first_city]
+
+            # Some students receive a second preferred city.
+            if student.id % 2 == 0:
+                second_city = CITIES[student.id % len(CITIES)]
+
+                if second_city != first_city:
+                    preferred_cities.append(second_city)
+
+            preferred_cities_text = ", ".join(preferred_cities)
+
+            preference = existing_preferences.get(student.id)
+
+            if preference is None:
                 db.add(
                     StudentPreference(
                         student_id=student.id,
-                        preferred_cities=", ".join(CITIES),
-                        preferred_categories="Data Science, Analytics",
+                        preferred_cities=preferred_cities_text,
+                        preferred_categories=", ".join(
+                            EMPLOYMENT_TYPES[:2]
+                        ),
                         preferred_skills="Python, SQL",
                         minimum_salary=Decimal("65000"),
                     )
                 )
+            else:
+                preference.preferred_cities = preferred_cities_text
+                preference.preferred_categories = ", ".join(
+                    EMPLOYMENT_TYPES[:2]
+                )
+                preference.preferred_skills = "Python, SQL"
+                preference.minimum_salary = Decimal("65000")
 
         db.commit()
 
@@ -182,6 +305,9 @@ def seed_data() -> None:
         event_count = db.scalar(
             select(func.count()).select_from(Event)
         )
+        preference_count = db.scalar(
+            select(func.count()).select_from(StudentPreference)
+        )
 
         print("Seed completed successfully.")
         print(f"Students: {student_count}")
@@ -189,6 +315,11 @@ def seed_data() -> None:
         print(f"Jobs: {job_count}")
         print(f"Applications: {application_count}")
         print(f"Events: {event_count}")
+        print(f"Students with preferences: {preference_count}")
+        print(
+            f"Students without preferences: "
+            f"{student_count - preference_count}"
+        )
 
     except Exception:
         db.rollback()

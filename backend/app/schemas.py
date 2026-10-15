@@ -192,3 +192,63 @@ class EventRegistrationResponse(BaseModel):
     registered_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+class StudentBrowseResponse(BaseModel):
+    id: int
+    name: str
+    email: str
+    college_name: str
+    city: str | None = None
+    state: str | None = None
+    country: str | None = None
+    career_objective: str | None = None
+    degree: str | None = None
+    major: str | None = None
+    graduation_year: int | None = None
+    cgpa: Decimal | None = None
+    experience: str | None = None
+    phone: str | None = None
+    skillset: str | None = None
+    profile_picture_url: str | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+class JobCreate(BaseModel):
+    title: str = Field(min_length=2, max_length=200)
+    posting_date: date | None = None
+    deadline: date
+    location: str = Field(min_length=2, max_length=120)
+    salary: Decimal | None = Field(default=None, ge=0)
+    description: str
+    category: str
+    skills: str | None = None
+    is_remote: bool = False
+
+
+class JobUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=2, max_length=200)
+    posting_date: date | None = None
+    deadline: date | None = None
+    location: str | None = Field(default=None, min_length=2, max_length=120)
+    salary: Decimal | None = Field(default=None, ge=0)
+    description: str | None = None
+    category: str | None = None
+    skills: str | None = None
+    is_remote: bool | None = None
+
+class EventCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    description: str
+    event_date: date
+    event_time: str = Field(min_length=2, max_length=20)
+    location: str = Field(min_length=2, max_length=120)
+    eligibility: str | None = None
+
+
+class EventUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=200)
+    description: str | None = None
+    event_date: date | None = None
+    event_time: str | None = Field(default=None, min_length=2, max_length=20)
+    location: str | None = Field(default=None, min_length=2, max_length=120)
+    eligibility: str | None = None
