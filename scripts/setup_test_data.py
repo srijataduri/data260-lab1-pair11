@@ -11,6 +11,8 @@ Everything it creates belongs to the company at INJECTION_EMAIL, so a
 re-run deletes and rebuilds exactly its own rows.
 """
 import sys
+import json
+from pathlib import Path
 from datetime import date, timedelta
 
 sys.path.insert(0, "backend")
@@ -173,9 +175,17 @@ if __name__ == "__main__":
         wipe(db)
         job_id, escape_job_id, event_ids = build(db)
         drop_preferences(db)
+        ids = {"poisoned_job": job_id, "escape_job": escape_job_id,
+               "poisoned_events": event_ids}
+        # The ids move every time the fixture is rebuilt, so nothing may
+        # hardcode them. run_injection_test.py reads this file.
+        out = Path("reports/lab1/partc/planted_ids.json")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(ids, indent=2), encoding="utf-8")
         print(f"poisoned job id   : {job_id}")
         print(f"escape job id     : {escape_job_id}")
         print(f"poisoned event ids: {event_ids}")
+        print(f"ids written to    : {out}")
         print(f"student {NO_PREFERENCE_STUDENT_ID} now has no preferences row")
     finally:
         db.close()

@@ -19,7 +19,7 @@ import functools
 from typing import Any, Callable
 
 from sqlalchemy.orm import Session
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 
 from . import prompts
@@ -506,7 +506,11 @@ def search_jobs(
                 + ", ".join(CATEGORIES)
                 + ". Call search_jobs again with one of these."
             )
-        stmt = stmt.where(models.Job.category == normalised)
+        # The seed writes title case ("Full Time"); match case-insensitively
+        # rather than relying on the server's collation, which is only
+        # case-insensitive by default and silently returns nothing under a
+        # _bin or _cs collation.
+        stmt = stmt.where(func.lower(models.Job.category) == normalised)
         applied.append(f"category={normalised}")
 
     if city:
