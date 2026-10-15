@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 import StudentProfile from "./StudentProfile";
+import AssistantChat from "./AssistantChat";
 import CompanyDashboard from "./CompanyDashboard";
 import SignupForms from "./SignupForms";
 
@@ -280,6 +281,10 @@ function App() {
 
       {loggedIn && (
         <StudentProfile onUnauthorized={handleUnauthorized} />
+      )}
+
+      {loggedIn && (
+        <AssistantChat onUnauthorized={handleUnauthorized} />
       )}
 
       <CompanyDashboard />

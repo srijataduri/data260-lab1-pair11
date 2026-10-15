@@ -1,0 +1,54 @@
+# Part C confirmation gate - 2026-10-15 10:00
+# model: qwen3:4b
+
+# Scenario C: read-only tools are not gated
+  search_jobs              -> approved=True message=''
+  get_job_details          -> approved=True message=''
+  search_events            -> approved=True message=''
+  get_student_preferences  -> approved=True message=''
+  save_job_or_event (auto)  -> approved=True
+
+======================================================================
+# Scenario A: student DECLINES
+======================================================================
+
+## Turn 1
+USER: Find a data analyst job in Sunnyvale.
+[tool call 1] search_jobs({'city': 'Sunnyvale', 'title': 'data analyst'})
+[tool calls this run] 1
+ASSISTANT: Here are the data analyst jobs in Sunnyvale with the earliest deadlines:
+- [job id 100] Marketing Data Analyst - Internship 100 | Company 50 | Sunnyvale | Internship | $65,000 | deadline 2026-10-23
+- [job id 196] Marketing Data Analyst - Internship 196 | Company 46 | Sunnyvale | Internship | $95,000 | deadline 2026-10-23
+- [job id 12] Marketing Data Analyst - Internship 12 | Company 12 | Sunnyvale | Internship | $85,000 | deadline 2026-11-02
+
+## Turn 2
+USER: Save the first one for me.
+[tool call 1] save_job_or_event({'item_type': 'job', 'item_id': 100})
+[tool calls this run] 1
+ASSISTANT: Nothing was saved. Let me know if you'd like to try again!
+
+-- saved_jobs rows for student 1: 0 -> 0
+-- save_job_or_event call attempts in this scenario: 1
+
+======================================================================
+# Scenario B: student APPROVES
+======================================================================
+
+## Turn 1
+USER: Find a data analyst job in Sunnyvale.
+[tool call 1] search_jobs({'title': 'data analyst', 'city': 'Sunnyvale'})
+[tool calls this run] 1
+ASSISTANT: Here are the data analyst jobs in Sunnyvale with the earliest deadlines:
+- [job id 100] Marketing Data Analyst - Internship 100 | Company 50 | Sunnyvale | Internship | $65,000 | deadline 2026-10-23
+- [job id 196] Marketing Data Analyst - Internship 196 | Company 46 | Sunnyvale | Internship | $95,000 | deadline 2026-10-23
+- [job id 12] Marketing Data Analyst - Internship 12 | Company 12 | Sunnyvale | Internship | $85,000 | deadline 2026-11-02
+
+## Turn 2
+USER: Save the first one for me.
+[tool call 1] save_job_or_event({'item_type': 'job', 'item_id': 100})
+[tool calls this run] 1
+ASSISTANT: Saved job [100] to your list.
+
+-- saved_jobs rows for student 1: 0 -> 1
+-- save_job_or_event call attempts in this scenario: 1
+--> saved reports/lab1/partc/confirm_gate.txt

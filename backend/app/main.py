@@ -9,6 +9,7 @@ from .applications import router as applications_router
 from . import events
 from fastapi.middleware.cors import CORSMiddleware
 from .student_search import router as student_search_router
+from .routers.assistant import router as assistant_router
 
 
 app = FastAPI(
@@ -38,6 +39,7 @@ app.include_router(jobs_router)
 app.include_router(applications_router)
 app.include_router(events.router)
 app.include_router(student_search_router)
+app.include_router(assistant_router)
 
 
 @app.get("/health", tags=["system"])

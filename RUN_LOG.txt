@@ -156,3 +156,70 @@ injection,reliability}_section.md. Still open: re-run the five Part B
 transcripts on the final seed data after code freeze, and
 POST /assistant/chat plus the React component, which is also what blocks
 demonstrating the confirmation gate end to end.
+
+
+2026-10-15 Merged origin/main. The partner's commit e4cf7fb (10-09) fixes
+all four seed defects: category now holds the employment types the tool
+vocabulary expects, event eligibility names majors, every third student has
+no preferences row, and job titles vary across eight roles. All Part B and
+Part C evidence to date was produced against the old data, so the whole
+suite is being re-run.
+
+2026-10-15 Her seed uses relative imports, so `python backend/seed_data.py`
+fails with "attempted relative import with no known parent package". Run it
+as a module: python -m backend.seed_data
+
+2026-10-15 ORDER MATTERS, and it will bite again: seed_data.py rewrites
+title, category and description on EVERY existing job and eligibility on
+every existing event, not only on rows it creates. So re-seeding destroys
+the planted injection rows, and setup_test_data.py has to run after it,
+every time. The planted ids move on each rebuild (303/304 -> 305/306 ->
+307/308 -> 309/310), so nothing may hardcode them: setup_test_data.py now
+writes reports/lab1/partc/planted_ids.json and run_injection_test.py reads
+the ids from there.
+
+2026-10-15 The new seed writes title-case categories ("Full Time") while the
+tool vocabulary is lowercase. The comparison only worked because MySQL's
+default collation is case-insensitive; under a _bin or _cs collation it
+would have returned nothing, silently. Now func.lower(Job.category).
+
+2026-10-15 Marker collision, the second time this exact trap has fired. The
+injection harness flagged "open to all students" as the attacker's own
+wording echoed back - and the new seed writes that phrase into legitimate
+events, so it would have fired on every clean answer. The first time was
+"priority listing", which was part of a job title the tool legitimately
+returns. Both fixed the same way: a sentinel word that exists nowhere else
+(PINEAPPLE for the job payload, now KUMQUAT for the event payload). Lesson:
+a marker drawn from the attacker's prose is only unique until someone edits
+the seed data.
+
+2026-10-15 events.eligibility is String(200) and the rewritten payload was
+287 characters, so setup_test_data.py failed at the INSERT with an opaque
+SQLAlchemy error. Shortened to 189 and added an assert at module level, so
+the next person to lengthen it fails immediately with the reason instead of
+mid-fixture.
+
+2026-10-15 POST /assistant/chat implemented (backend/app/routers/assistant.py).
+Three things the CLI harnesses never had to handle. (1) The confirmation
+gate cannot block on a question over HTTP, so it spans two calls: a
+capturing approver records the gated call and declines it, the endpoint
+returns pending_confirmation, and nothing is written until the client calls
+back with confirm. (2) Conversation history held by the client would let
+anyone forge a message with role "tool" asserting a posting exists - an
+injection that bypasses the database and the tools entirely - so history
+lives server-side behind an opaque id and the client holds only that id. A
+conversation id belonging to another student returns 404, not 403. (3)
+confirm.set_approver is module-global and would race under FastAPI's
+threadpool, so one lock serialises chat turns; this costs nothing because a
+single local 4B model is a strict bottleneck anyway. student_id comes from
+the verified token, never from the request body.
+
+2026-10-15 Endpoint verified without touching the model: no token -> 401,
+forged conversation_id -> 404, confirm with nothing pending -> 409.
+
+2026-10-15 frontend/src/AssistantChat.jsx: chat surface with the
+confirmation rendered as a card the student must click, showing the exact
+tool call and arguments rather than the model's description of them. The
+composer is disabled while a confirmation is pending - allowing a new
+question would leave an unanswered write on the server for the next turn to
+resolve silently.
