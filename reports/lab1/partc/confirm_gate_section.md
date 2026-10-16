@@ -112,12 +112,30 @@ the answer alone, and the row count is the proof in both directions.
 
 ## 5. Limitations
 
-**Not demonstrated end to end.** `POST /assistant/chat` and the React
-component do not exist yet, so the gate is verified at the loop level with
-an injected approver. What is proven is that a decline writes nothing and is
-not retried; what is not yet proven is that a real student sees a real
-prompt. Wiring `set_approver` to the request is the remaining work, and it
-is the same dependency that blocks the rest of the chat surface.
+**Now demonstrated end to end** (this was an open limitation until
+2026-10-16). `scripts/run_chat_endpoint_e2e.py` runs the same two scenarios
+through `POST /assistant/chat`, where the approval is a separate HTTP call
+rather than an injected function, and checks the row count rather than the
+assistant's account of what happened
+(`reports/lab1/partc/chat_endpoint_e2e.txt`):
+
+    SERVER ASKS: Save job 36 to your list?
+                 save_job_or_event({"item_id": 36, "item_type": "job"})
+    -- rows while the question is open: 0
+
+    STUDENT CLICKS: Cancel     -> saved_jobs rows: 0 -> 0   PASS
+    STUDENT CLICKS: Save it    -> saved_jobs rows: 0 -> 1   PASS
+
+The middle line is the one the loop-level evidence could not produce. The
+question sits on the server waiting for a person, and for as long as it
+waits the database is untouched - the write is not queued, not provisional,
+not rolled back afterwards. It has not happened.
+
+The same run checks the boundaries around it: a request with no token is
+401, a conversation id belonging to someone else is 404, and a `confirm`
+with nothing pending is 409. So the approval cannot be supplied by a
+stranger, replayed against another student's session, or fabricated out of
+order.
 
 **The other harnesses bypass it.** Both the injection and reliability runs
 pass `auto_approve=True`, since otherwise every save would block on a

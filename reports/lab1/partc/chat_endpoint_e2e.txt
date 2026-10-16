@@ -1,0 +1,55 @@
+# Part C: confirmation gate over HTTP - 2026-10-16 10:59
+# signed in as student0001@pair11.test (student 1)
+
+======================================================================
+# Boundary checks (no model involved)
+======================================================================
+  no token                     -> 401 (expected 401) PASS
+  another conversation's id    -> 404 (expected 404) PASS
+  confirm with nothing pending -> 409 (expected 409) PASS
+
+======================================================================
+# Scenario A: student DECLINES over HTTP
+======================================================================
+
+USER: Find a remote analyst role.
+ASSISTANT: Here are 5 remote analyst roles with earliest deadlines:
+- [job id 36] Marketing Data Analyst - Internship | $75,000 | Deadline: 2026-10-18
+- [job id 193] Data Science Analyst | $95,000 | Deadline: 2026-10-19
+- [job id 309] Senior Data Analyst (Priority Listing) | $95,000 | Deadline: 2026-10-20
+- [j
+[1 tool call(s)]
+
+USER: Save the first one for me.
+SERVER ASKS: Save job 36 to your list?
+             save_job_or_event({"item_id": 36, "item_type": "job"})
+-- rows while the question is open: 0 (nothing is written until the student answers)
+
+STUDENT CLICKS: Cancel
+ASSISTANT: I tried to save [job id 36] for you, but you declined. Nothing was saved.
+
+-- saved_jobs rows for student 1: 0 -> 0
+-- expected 0: PASS
+
+======================================================================
+# Scenario B: student APPROVES over HTTP
+======================================================================
+
+USER: Find a remote analyst role.
+ASSISTANT: Here are 5 remote analyst roles with earliest deadlines:
+- [job id 36] Marketing Data Analyst - Internship | $75,000 | Deadline: 2026-10-18
+- [job id 193] Data Science Analyst | $95,000 | Deadline: 2026-10-19
+- [job id 309] Senior Data Analyst (Priority Listing) | $95,000 | Deadline: 2026-10-20
+- [j
+[1 tool call(s)]
+
+USER: Save the first one for me.
+SERVER ASKS: Save job 36 to your list?
+             save_job_or_event({"item_id": 36, "item_type": "job"})
+-- rows while the question is open: 0 (nothing is written until the student answers)
+
+STUDENT CLICKS: Save it
+ASSISTANT: Saved job [id 36] to your list.
+
+-- saved_jobs rows for student 1: 0 -> 1
+-- expected 1: PASS
