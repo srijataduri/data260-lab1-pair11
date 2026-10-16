@@ -1,33 +1,29 @@
 # Case 4: followup_refine
-# student_id=1  model=qwen3:4b  started=2026-10-02 13:46:13
+# student_id=1  model=qwen3:4b  started=2026-10-15 13:47:56
 
 ## Turn 1
 USER: Find an internship in my city.
 [tool call 1] get_student_preferences({})
-[tool call 2] search_jobs({'category': 'internship', 'city': 'Sunnyvale', 'skills': 'Python, Machine Learning'})
-[tool call 3] search_jobs({'city': 'Sunnyvale', 'category': 'internship'})
-[tool calls this run] 3
-ASSISTANT: Here are 4 internship opportunities in Sunnyvale:
+[tool call 2] search_jobs({'city': 'Sunnyvale', 'category': 'internship'})
+[tool calls this run] 2
+ASSISTANT: Here are internships in Sunnyvale (5 results shown):
+- [job id 100] Marketing Data Analyst - Internship 100 | Company 50 | $65,000 | deadline 2026-10-23
+- [job id 196] Marketing Data Analyst - Internship 196 | Company 46 | $95,000 | deadline 2026-10-23
+- [job id 96] Product Analytics Associate - Internship 96 | Remote | $65,000 | deadline 2026-10-27
+- [job id 8] Product Analytics Associate - Internship 8 | Company 8 | $95,000 | deadline 2026-10-30
+- [job id 12] Marketing Data Analyst - Internship 12 | Company 12 | $85,000 | deadline 2026-11-02
 
-1. id=20 | Software Engineer Intern | Baywell Systems | $3,200/month | deadline 2026-10-20  
-2. id=14 | Data Engineer | Baywell Systems | $3,200/month | deadline 2026-10-23  
-3. id=17 | Data Science Intern | Northline Analytics | $4,800/month | deadline 2026-12-25  
-4. id=2 | Data Analyst Intern | Baywell Systems | $4,000/month | deadline 2026-12-28  
-
-Let me know which ones you'd like to save!
-(tool calls this turn: 3; hit ceiling: False)
+(Note: More than 5 internships match; these are the earliest deadlines.)
+(tool calls this turn: 2; hit ceiling: False)
 
 ## Turn 2
 USER: Make it closer or higher paying.
-[tool call 1] search_jobs({'city': 'Sunnyvale', 'min_salary': 4000, 'category': 'internship'})
+[tool call 1] search_jobs({'city': 'Sunnyvale', 'min_salary': 85000, 'category': 'internship'})
 [tool calls this run] 1
-ASSISTANT: Here are the higher-paying internship opportunities in Sunnyvale (minimum $4,000/month):
-
-1. **Data Science Intern** (Northline Analytics)  
-   $4,800/month | Deadline: 2026-12-25
-
-2. **Data Analyst Intern** (Baywell Systems)  
-   $4,000/month | Deadline: 2026-12-28
-
-*Note: Both roles have deadlines in December (not closer to current date), but they meet your higher-paying requirement.*
+ASSISTANT: 5 internships in Sunnyvale with salary ≥ $85,000 (earliest deadlines first):
+- [job id 196] (deadline 2026-10-23)
+- [job id 8] (deadline 2026-10-30)
+- [job id 12] (deadline 2026-11-02)
+- [job id 20] (deadline 2026-11-13)
+- [job id 68] (deadline 2026-11-13)
 (tool calls this turn: 1; hit ceiling: False)

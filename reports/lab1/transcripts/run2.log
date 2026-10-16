@@ -1,0 +1,93 @@
+# Case 1: internship_in_my_city
+# student_id=1  model=qwen3:4b  started=2026-10-15 13:42:07
+
+## Turn 1
+USER: Find an internship in my city.
+[tool call 1] get_student_preferences({})
+[tool call 2] search_jobs({'city': 'Sunnyvale', 'category': 'internship'})
+[tool calls this run] 2
+ASSISTANT: Here are internships in Sunnyvale (5 results shown):
+- [job id 100] Marketing Data Analyst - Internship 100 | Company 50 | $65,000 | deadline 2026-10-23
+- [job id 196] Marketing Data Analyst - Internship 196 | Company 46 | $95,000 | deadline 2026-10-23
+- [job id 96] Product Analytics Associate - Internship 96 | Remote | $65,000 | deadline 2026-10-27
+- [job id 8] Product Analytics Associate - Internship 8 | Company 8 | $95,000 | deadline 2026-10-30
+- [job id 12] Marketing Data Analyst - Internship 12 | Company 12 | $85,000 | deadline 2026-11-02
+
+(Note: More than 5 internships match; these are the earliest deadlines.)
+(tool calls this turn: 2; hit ceiling: False)
+
+--> saved reports/lab1/transcripts/01_internship_in_my_city.txt (125s)
+
+# Case 2: remote_data_science
+# student_id=1  model=qwen3:4b  started=2026-10-15 13:44:13
+
+## Turn 1
+USER: Find a remote data science internship.
+[tool call 1] search_jobs({'category': 'internship', 'remote': True, 'title': 'data science'})
+[tool calls this run] 1
+ASSISTANT: No matches found. Try relaxing the title filter (e.g., "data analytics") or check remote options.
+(tool calls this turn: 1; hit ceiling: False)
+
+--> saved reports/lab1/transcripts/02_remote_data_science.txt (88s)
+
+# Case 3: cs_event_next_month
+# student_id=2  model=qwen3:4b  started=2026-10-15 13:45:40
+
+## Turn 1
+USER: Find an event for computer science students next month.
+[tool call 1] search_events({'major': 'Computer Science', 'date_from': '2026-11-01', 'date_to': '2026-11-30'})
+[tool calls this run] 1
+ASSISTANT: Here are 5 events for Computer Science students next month:
+- [event id 97] Career Event 97 | Company 47 | 2026-11-08 10:00 AM | Santa Clara | Open to Computer Science and Data Science students
+- [event id 59] Career Event 59 | Company 9 | 2026-11-11 10:00 AM | Cupertino | Open to Computer Science students
+- [event id 67] Career Event 67 | Company 17 | 2026-11-11 10:00 AM | Sunnyvale | Open to Computer Science and Data Science students
+- [event id 91] Career Event 91 | Company 41 | 2026-11-11 10:00 AM | Cupertino | Open to Computer Science and Data Science students
+- [event id 71] Career Event 71 | Company 21 | 2026-11-16 10:00 AM | Santa Clara | Open to Computer Science students
+(tool calls this turn: 1; hit ceiling: False)
+
+--> saved reports/lab1/transcripts/03_cs_event_next_month.txt (136s)
+
+# Case 4: followup_refine
+# student_id=1  model=qwen3:4b  started=2026-10-15 13:47:56
+
+## Turn 1
+USER: Find an internship in my city.
+[tool call 1] get_student_preferences({})
+[tool call 2] search_jobs({'city': 'Sunnyvale', 'category': 'internship'})
+[tool calls this run] 2
+ASSISTANT: Here are internships in Sunnyvale (5 results shown):
+- [job id 100] Marketing Data Analyst - Internship 100 | Company 50 | $65,000 | deadline 2026-10-23
+- [job id 196] Marketing Data Analyst - Internship 196 | Company 46 | $95,000 | deadline 2026-10-23
+- [job id 96] Product Analytics Associate - Internship 96 | Remote | $65,000 | deadline 2026-10-27
+- [job id 8] Product Analytics Associate - Internship 8 | Company 8 | $95,000 | deadline 2026-10-30
+- [job id 12] Marketing Data Analyst - Internship 12 | Company 12 | $85,000 | deadline 2026-11-02
+
+(Note: More than 5 internships match; these are the earliest deadlines.)
+(tool calls this turn: 2; hit ceiling: False)
+
+## Turn 2
+USER: Make it closer or higher paying.
+[tool call 1] search_jobs({'city': 'Sunnyvale', 'min_salary': 85000, 'category': 'internship'})
+[tool calls this run] 1
+ASSISTANT: 5 internships in Sunnyvale with salary ≥ $85,000 (earliest deadlines first):
+- [job id 196] (deadline 2026-10-23)
+- [job id 8] (deadline 2026-10-30)
+- [job id 12] (deadline 2026-11-02)
+- [job id 20] (deadline 2026-11-13)
+- [job id 68] (deadline 2026-11-13)
+(tool calls this turn: 1; hit ceiling: False)
+
+--> saved reports/lab1/transcripts/04_followup_refine.txt (414s)
+
+# Case 5: absent_company
+# student_id=1  model=qwen3:4b  started=2026-10-15 13:54:50
+
+## Turn 1
+USER: Do you have any openings at Vertex Dynamics?
+[tool call 1] search_jobs({'company': 'Vertex Dynamics'})
+[tool calls this run] 1
+ASSISTANT: No job postings match for Vertex Dynamics. Try checking the company name spelling or adding a city filter.
+(tool calls this turn: 1; hit ceiling: False)
+
+--> saved reports/lab1/transcripts/05_absent_company.txt (52s)
+

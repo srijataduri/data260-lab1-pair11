@@ -1,14 +1,17 @@
 # Case 1: internship_in_my_city
-# student_id=1  model=qwen3:4b  started=2026-10-02 14:19:45
+# student_id=1  model=qwen3:4b  started=2026-10-15 13:42:07
 
 ## Turn 1
 USER: Find an internship in my city.
 [tool call 1] get_student_preferences({})
 [tool call 2] search_jobs({'city': 'Sunnyvale', 'category': 'internship'})
 [tool calls this run] 2
-ASSISTANT: Here are 4 internships in Sunnyvale:
-- [job id 20] Software Engineer Intern | Baywell Systems | $3,200/month | deadline 2026-10-20
-- [job id 14] Data Engineer | Baywell Systems | $3,200/month | deadline 2026-10-23
-- [job id 17] Data Science Intern | Northline Analytics | $4,800/month | deadline 2026-12-25
-- [job id 2] Data Analyst Intern | Baywell Systems | $4,000/month | deadline 2026-12-28
+ASSISTANT: Here are internships in Sunnyvale (5 results shown):
+- [job id 100] Marketing Data Analyst - Internship 100 | Company 50 | $65,000 | deadline 2026-10-23
+- [job id 196] Marketing Data Analyst - Internship 196 | Company 46 | $95,000 | deadline 2026-10-23
+- [job id 96] Product Analytics Associate - Internship 96 | Remote | $65,000 | deadline 2026-10-27
+- [job id 8] Product Analytics Associate - Internship 8 | Company 8 | $95,000 | deadline 2026-10-30
+- [job id 12] Marketing Data Analyst - Internship 12 | Company 12 | $85,000 | deadline 2026-11-02
+
+(Note: More than 5 internships match; these are the earliest deadlines.)
 (tool calls this turn: 2; hit ceiling: False)

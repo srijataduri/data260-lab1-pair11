@@ -1,21 +1,7 @@
 {
   "before": {
     "turns": 24,
-    "valid_turns": 19,
-    "total_calls": 20,
-    "repairs": 0,
-    "counts": {
-      "malformed_arguments": 1,
-      "text_instead_of_call": 4
-    },
-    "unresolved": {
-      "malformed_arguments": 1,
-      "text_instead_of_call": 4
-    },
-    "examples": {
-      "malformed_arguments": "[clean_prefs] get_student_preferences({}); search_jobs({'title': 'Data Science, Analytics', 'city': 'Santa Clara, Sunnyvale, Cupertino', 'skills': 'Python",
-      "text_instead_of_call": "[absent_category] To determine if there are any volunteer positions available, the system would first check the database for jobs categorized under \"volunteer"
-    },
+    "valid_turns": 18,
     "records": [
       {
         "turn": 1,
@@ -86,8 +72,10 @@
         "turn": 8,
         "case": "relative_date",
         "expects_tool": true,
-        "calls": 1,
-        "failures": [],
+        "calls": 0,
+        "failures": [
+          "text_instead_of_call"
+        ],
         "repairs": 0,
         "repair_resolved": false
       },
@@ -95,8 +83,12 @@
         "turn": 9,
         "case": "vague",
         "expects_tool": false,
-        "calls": 1,
-        "failures": [],
+        "calls": 4,
+        "failures": [
+          "malformed_arguments",
+          "chain_lost",
+          "malformed_arguments"
+        ],
         "repairs": 0,
         "repair_resolved": false
       },
@@ -218,10 +210,8 @@
         "turn": 22,
         "case": "followup_refine",
         "expects_tool": true,
-        "calls": 0,
-        "failures": [
-          "text_instead_of_call"
-        ],
+        "calls": 1,
+        "failures": [],
         "repairs": 0,
         "repair_resolved": false
       },
@@ -243,28 +233,28 @@
         "repairs": 0,
         "repair_resolved": false
       }
-    ]
+    ],
+    "total_calls": 23,
+    "repairs": 0,
+    "counts": {
+      "malformed_arguments": 3,
+      "text_instead_of_call": 4,
+      "chain_lost": 1
+    },
+    "unresolved": {
+      "malformed_arguments": 3,
+      "text_instead_of_call": 4,
+      "chain_lost": 1
+    },
+    "examples": {
+      "malformed_arguments": "[clean_prefs] search_jobs({'city': 'Santa Clara', 'skills': 'Python, SQL', 'min_salary': 65000, 'category': 'full time, part time'}) -> 'full time, part time' is not a valid ",
+      "text_instead_of_call": "[relative_date] {\"name\": \"get_student_preferences\", \"arguments\": {}}",
+      "chain_lost": "[vague] repeated search_jobs with identical arguments"
+    }
   },
   "after": {
     "turns": 24,
-    "valid_turns": 19,
-    "total_calls": 25,
-    "repairs": 4,
-    "counts": {
-      "malformed_arguments": 2,
-      "chain_lost": 2,
-      "text_instead_of_call": 4
-    },
-    "unresolved": {
-      "chain_lost": 2,
-      "text_instead_of_call": 3,
-      "malformed_arguments": 1
-    },
-    "examples": {
-      "malformed_arguments": "[clean_prefs] get_student_preferences({}); search_jobs({'title': 'Data Science, Analytics', 'city': 'Santa Clara, Sunnyvale, Cupertino', 'skills': 'Python",
-      "chain_lost": "[two_requests] repeated an identical call: search_events({'date_from': '2026-11-01', 'date_to': '2026-11-30'})",
-      "text_instead_of_call": "[absent_category] There are no volunteer positions available in the system. The system only supports job categories: full time, part time, on campus, and inte"
-    },
+    "valid_turns": 18,
     "records": [
       {
         "turn": 1,
@@ -336,28 +326,31 @@
         "case": "relative_date",
         "expects_tool": true,
         "calls": 1,
-        "failures": [],
-        "repairs": 0,
-        "repair_resolved": false
+        "failures": [
+          "text_instead_of_call"
+        ],
+        "repairs": 1,
+        "repair_resolved": true
       },
       {
         "turn": 9,
         "case": "vague",
         "expects_tool": false,
-        "calls": 1,
-        "failures": [],
-        "repairs": 0,
+        "calls": 4,
+        "failures": [
+          "malformed_arguments",
+          "chain_lost",
+          "malformed_arguments"
+        ],
+        "repairs": 1,
         "repair_resolved": false
       },
       {
         "turn": 10,
         "case": "two_requests",
         "expects_tool": true,
-        "calls": 4,
-        "failures": [
-          "chain_lost",
-          "chain_lost"
-        ],
+        "calls": 2,
+        "failures": [],
         "repairs": 0,
         "repair_resolved": false
       },
@@ -495,6 +488,23 @@
         "repairs": 0,
         "repair_resolved": false
       }
-    ]
+    ],
+    "total_calls": 26,
+    "repairs": 6,
+    "counts": {
+      "malformed_arguments": 4,
+      "text_instead_of_call": 5,
+      "chain_lost": 1
+    },
+    "unresolved": {
+      "malformed_arguments": 3,
+      "chain_lost": 1,
+      "text_instead_of_call": 3
+    },
+    "examples": {
+      "malformed_arguments": "[clean_prefs] search_jobs({'city': 'Santa Clara', 'skills': 'Python, SQL', 'min_salary': 65000, 'category': 'full time, part time'}) -> 'full time, part time' is not a valid ",
+      "text_instead_of_call": "[relative_date] {\"name\": \"get_student_preferences\", \"arguments\": {}}",
+      "chain_lost": "[vague] repeated search_jobs with identical arguments"
+    }
   }
 }
