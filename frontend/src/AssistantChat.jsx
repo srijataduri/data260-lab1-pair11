@@ -32,14 +32,41 @@ function AssistantChat({ onUnauthorized }) {
   async function post(body) {
     const token = localStorage.getItem("access_token");
 
-    const response = await fetch(`${API}/assistant/chat`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ ...body, conversation_id: conversationId }),
-    });
+    // A local 4B model answers in seconds once resident, but a cold load
+    // after a restart can take minutes. Give up at three, with a reason,
+    // rather than leaving the composer on "Thinking..." indefinitely.
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 180000);
+
+    let response;
+    try {
+      response = await fetch(`${API}/assistant/chat`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ ...body, conversation_id: conversationId }),
+        signal: abort.signal,
+      });
+    } catch (exc) {
+      if (exc.name === "AbortError") {
+        setError(
+          "No answer after three minutes. The model is probably still " +
+          "loading - check the uvicorn terminal, then try again."
+        );
+        return null;
+      }
+      // fetch rejects when the API is unreachable. Without this the
+      // exception escaped and the composer stayed on "Thinking..." forever,
+      // with nothing on screen to say why.
+      setError(
+        `Could not reach the API at ${API}. Is uvicorn running on port 9110?`
+      );
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
 
     if (response.status === 401) {
       onUnauthorized();
@@ -74,36 +101,42 @@ function AssistantChat({ onUnauthorized }) {
     setError("");
     setBusy(true);
 
-    const data = await post({ message });
-    setBusy(false);
-    if (!data) return;
+    try {
+      const data = await post({ message });
+      if (!data) return;
 
-    setConversationId(data.conversation_id);
+      setConversationId(data.conversation_id);
 
-    if (data.pending_confirmation) {
-      setPending(data.pending_confirmation);
-      return;
+      if (data.pending_confirmation) {
+        setPending(data.pending_confirmation);
+        return;
+      }
+
+      setTurns((t) => [
+        ...t,
+        { who: "assistant", text: data.answer, tools: data.tool_call_count },
+      ]);
+    } finally {
+      setBusy(false);
     }
-
-    setTurns((t) => [
-      ...t,
-      { who: "assistant", text: data.answer, tools: data.tool_call_count },
-    ]);
   }
 
   async function answerConfirmation(approved) {
     setPending(null);
     setBusy(true);
 
-    const data = await post({ confirm: approved });
-    setBusy(false);
-    if (!data) return;
+    try {
+      const data = await post({ confirm: approved });
+      if (!data) return;
 
-    setConversationId(data.conversation_id);
-    setTurns((t) => [
-      ...t,
-      { who: "assistant", text: data.answer, tools: data.tool_call_count },
-    ]);
+      setConversationId(data.conversation_id);
+      setTurns((t) => [
+        ...t,
+        { who: "assistant", text: data.answer, tools: data.tool_call_count },
+      ]);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

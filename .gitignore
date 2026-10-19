@@ -5,3 +5,10 @@ __pycache__/
 *.db
 node_modules/
 uploads/
+
+# macOS
+.DS_Store
+
+# Word lock files, created while a .docx is open
+~$*
+_superseded/
