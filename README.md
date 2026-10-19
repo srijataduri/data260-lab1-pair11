@@ -1,0 +1,147 @@
+# DATA 260 Lab 1 — Pair 11
+
+A Handshake-style career and recruiting platform, plus a hand-built AI
+assistant that answers questions about the platform's own data using tools.
+
+| | |
+| --- | --- |
+| Part A — platform (React, FastAPI, MySQL) | Srija Taduri |
+| Part B — hand-built agent loop | Xu Wang |
+| Part C — safety, prompt injection, reliability | Xu Wang |
+
+## Pair parameters
+
+Derived from the pair number assigned on Canvas.
+
+| Parameter | Value | Derivation |
+| --- | --- | --- |
+| PAIR | 11 | assigned |
+| PORT_BASE | 9110 | 9000 + (11 × 10) |
+| Database prefix | p11 | p{PAIR} |
+| SEED | 11 | PAIR — used for every generator and random_state |
+| CITY_SET | Santa Clara, Sunnyvale, Cupertino | assigned |
+
+These are the defaults in `backend/app/config.py` and are also reported in
+`METRICS.md` and in the report.
+
+## Layout
+
+```
+backend/
+  app/
+    main.py            FastAPI app and router registration
+    config.py          pair parameters, JWT settings
+    models.py          students, companies, jobs, applications, events
+    models_assistant.py  saved jobs and saved events
+    auth.py  profile.py  jobs.py  applications.py  events.py
+    student_search.py  dependencies.py
+    assistant/         Part B — the agent
+      model_client.py    the only module that talks to Ollama
+      tools.py           5 tool schemas and implementations
+      agent.py           run_assistant: the loop
+      confirm.py         Part C — the confirmation gate
+      prompts.py         baseline and hardened system prompts
+    routers/assistant.py POST /assistant/chat
+  seed_data.py         the generator (300 jobs, 1500 applications, …)
+frontend/src/          React app; AssistantChat.jsx is the chat surface
+scripts/               the assistant's harnesses (see below)
+reports/lab1/          transcripts, Part C evidence, the report
+AI_USE.md  METRICS.md  RUN_LOG.txt
+```
+
+## Setup
+
+Requires Python 3.11+, Node 20+, MySQL, and [Ollama](https://ollama.com).
+
+```bash
+# 1. Python
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+# 2. Database and configuration
+mysql -u root -e "CREATE DATABASE p11_handshake;"
+cp .env.example .env          # then edit DATABASE_URL
+
+# 3. Seed, then re-plant the Part C fixture — in this order, always
+python -m backend.seed_data
+python scripts/setup_test_data.py
+
+# 4. The model
+ollama pull qwen3:4b
+nohup ollama serve > ~/ollama.log 2>&1 &
+
+# 5. Frontend
+cd frontend && npm ci && cd ..
+```
+
+`bcrypt` is pinned to 4.0.1: 4.1 removed the `__about__` attribute that
+passlib 1.7.4 probes, and an unpinned install breaks the seed script.
+
+### The seeding order matters
+
+`seed_data.py` rewrites `title`, `category` and `description` on **every
+existing job** and `eligibility` on every existing event, not only on rows
+it creates. Re-seeding therefore overwrites the poisoned rows that the Part C
+injection experiment depends on, so `scripts/setup_test_data.py` must run
+immediately afterwards, every time. If it does not, the injection suite still
+completes and still reports queries as clean — because the payload was never
+delivered. The planted row ids change on each rebuild and are written to
+`reports/lab1/partc/planted_ids.json`; nothing hardcodes them.
+
+## Running
+
+```bash
+uvicorn backend.app.main:app --reload --port 9110   # API
+cd frontend && npm run dev                          # UI on :5173
+```
+
+Sign in as `student0001@pair11.test` / `StudentPass123`, or as a company with
+`company0001@pair11.test` / `CompanyPass123`. The AI assistant appears as the
+**Career assistant** section once a student is signed in.
+
+A local 4B model answers in seconds once resident, but a cold load after a
+restart can take minutes, and one assistant turn makes several model calls.
+Warm it first if you are about to demo:
+
+```bash
+curl -s http://localhost:11434/api/generate \
+  -d '{"model":"qwen3:4b","prompt":"hi","stream":false,"keep_alive":"30m"}' >/dev/null
+```
+
+## API documentation
+
+Swagger UI is served at <http://127.0.0.1:9110/docs> and the OpenAPI schema at
+`/openapi.json`. The assistant adds two endpoints:
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /assistant/chat` | One assistant turn. Returns `pending_confirmation` instead of writing when a gated tool is requested; the client answers with `confirm`. |
+| `DELETE /assistant/chat/{conversation_id}` | Ends a conversation and drops its server-side history. |
+
+Conversation history is kept on the server behind an opaque id, and
+`student_id` comes from the verified JWT rather than the request body.
+
+## The assistant's harnesses
+
+Each writes its evidence under `reports/lab1/`. `ollama serve` must be
+running for all of them.
+
+| Script | What it produces |
+| --- | --- |
+| `run_transcripts.py` | The five required verification transcripts |
+| `run_confirm_gate.py` | The confirmation gate's three scenarios, with database row counts |
+| `run_chat_endpoint_e2e.py` | The same two scenarios over HTTP (needs the API running) |
+| `run_injection_test.py both` | Prompt injection, before and after the defense, with per-query delivery assertions |
+| `eval_reliability.py both` | 24 assistant turns, with and without the repair path |
+| `retally_reliability.py` | Rebuilds the reliability table from the saved log, no model calls |
+| `setup_test_data.py` | Plants and re-plants the injection fixture |
+| `saved_rows.py` | Reads saved rows straight from the database |
+| `ollama_probe.py`, `check_schemas.py` | Model and schema sanity checks |
+
+The full suite takes about four hours on an 8 GB machine; `METRICS.md` has the
+per-suite timings and all measured results.
+
+## Not committed
+
+`.venv/`, `node_modules/`, `__pycache__/`, `*.db`, `uploads/` (resume
+uploads), and `.env`. Copy `.env.example` to `.env` to configure a checkout.
