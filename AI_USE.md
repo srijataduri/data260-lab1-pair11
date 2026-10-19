@@ -6,23 +6,22 @@ Part A is Srija Taduri's; Parts B and C are Xu Wang's.
 
 ---
 
-## Part A — Srija Taduri
+# Part A — Srija Taduri
 
-### How I used an assistant
+## How I used an assistant
 
-I used an AI assistant to help understand the assignment requirements, inspect the React frontend, debug the job-details workflow, and review my partner’s Part B and Part C work. I reviewed the assistant’s suggestions and used them as guidance rather than directly accepting all recommendations.
+I used an AI assistant to understand the assignment requirements and to get guidance while debugging the React job-details feature. I also used it to review my partner’s Part B and Part C work. I checked the suggestions myself by reading the code and testing the application.
 
-### Incorrect output
+## Incorrect output
 
-The assistant initially suggested that the “View Details” issue was mainly caused by missing modal styling.
+When the “View Details” button was not working, the assistant suggested that the issue was mainly related to the modal styling. This suggestion caused additional confusion and did not solve the problem.
 
-### How I detected it
+## How I detected it
 
-I tested the backend using:
+I verified the complete frontend and backend code myself. I checked the `viewDetails` function, the button’s `onClick` handler, and the backend endpoint:
 
 ```bash
 curl http://127.0.0.1:9110/jobs/1
-
 ---
 
 # Parts B and C - Xu Wang
