@@ -37,9 +37,29 @@ planted ids change on each rebuild and are recorded in
 
 ## Part A — the Handshake platform (Srija)
 
-<!-- TODO(srija): API endpoint count, response times, frontend routes,
-     test coverage, anything else measured for Part A. -->
+| Metric | Value |
+| --- | --- |
+| Backend | FastAPI on port 9110 |
+| Frontend | React/Vite on port 5173 |
+| Documented API endpoints | 29 |
+| Authentication endpoints | 4 |
+| Student/company profile endpoints | 4 |
+| Job endpoints | 6 |
+| Application endpoints | 4 |
+| Event endpoints | 8 |
+| Student search endpoints | 1 |
+| System endpoints | 2 |
+| Database seed | Pair 11, prefix `p11`, seed `11` |
+| Health endpoint | `/health` returned HTTP 200 |
+| OpenAPI endpoint | `/openapi.json` returned HTTP 200 |
+| Frontend routes | Single-page React application |
+| Formal response-time benchmark | Not performed |
 
+### Part A testing summary
+
+The frontend and backend workflows were tested manually. Student testing included signup, login, profile update, job search, job details, resume upload, job application, application status viewing, and event registration. Company testing included company login, job creation, job update, job deletion, event creation, event update, event deletion, and application-status update.
+
+Response times were not formally benchmarked. Instead, endpoint availability was verified through successful HTTP responses and frontend integration testing.
 ---
 
 ## Part B — the hand-built agent loop (Xu)
