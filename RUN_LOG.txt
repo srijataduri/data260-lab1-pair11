@@ -3,10 +3,29 @@
 # Dated process log. Part A entries are Srija's, Part B/C entries are
 # Xu's. Entries below are in date order regardless of who wrote them.
 #
-# TODO(srija): add your Part A entries - the problems you hit building
-# the platform and how you resolved them (the bcrypt pin, the CORS port,
-# the seed category fix, anything that cost you time). One dated line or
-# short paragraph each, same shape as the entries below.
+
+## 2026-10-14 (Srija)
+- The company events endpoint returned HTTP 500 with
+  `NameError: name 'Event' is not defined`. I inspected the traceback,
+  added the missing Event model import in backend/app/events.py, restarted
+  FastAPI, and verified that GET /events/company returned HTTP 200.
+
+## 2026-10-14 (Srija)
+- Git pull --rebase was blocked because frontend/src/CompanyDashboard.jsx
+  had unstaged changes. I checked git status, committed the frontend event
+  management changes, pulled successfully, and pushed the changes to main.
+
+## 2026-10-15 (Srija)
+- The job View Details button initially did not display the job details.
+  AI suggestions caused some confusion, so I inspected the complete
+  frontend and backend flow myself. The jobs endpoint returned HTTP 200,
+  and I corrected the frontend behavior and verified that the job details
+  and application form appeared correctly.
+
+## 2026-10-15 (Srija)
+- I tested the student job application and event registration workflows.
+  I uploaded a resume, submitted a job application successfully, and
+  registered for an event successfully through the frontend.
 
 ## 2026-10-01 (Xu)
 - cloned repo, created branch xu/assistant
