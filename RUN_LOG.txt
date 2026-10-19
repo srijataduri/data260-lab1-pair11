@@ -1,4 +1,12 @@
 # RUN_LOG - Pair 11 Lab 1
+#
+# Dated process log. Part A entries are Srija's, Part B/C entries are
+# Xu's. Entries below are in date order regardless of who wrote them.
+#
+# TODO(srija): add your Part A entries - the problems you hit building
+# the platform and how you resolved them (the bcrypt pin, the CORS port,
+# the seed category fix, anything that cost you time). One dated line or
+# short paragraph each, same shape as the entries below.
 
 ## 2026-10-01 (Xu)
 - cloned repo, created branch xu/assistant

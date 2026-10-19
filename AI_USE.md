@@ -1,4 +1,26 @@
-# AI_USE - Xu (Part B/C)
+# AI_USE - Lab Pair 11
+
+The assignment asks each partner to identify their assistant use, show
+one incorrect output, explain how it was detected, and document the fix.
+Part A is Srija Taduri's; Parts B and C are Xu Wang's.
+
+---
+
+# Part A - Srija Taduri
+
+<!-- TODO(srija): required, one section per the four points below.
+     1. How you used an assistant on Part A - which parts (models,
+        routers, React components, the seed generator), and for what
+        (drafting, debugging, explaining an error).
+     2. One incorrect output it produced. Quote or paste it.
+     3. How you detected it - what you were looking at when you noticed,
+        and whether a test caught it or you caught it by reading.
+     4. How you fixed it, and what you would do differently.
+     Entries 1-5 below are Xu's and show the expected shape. -->
+
+---
+
+# Parts B and C - Xu Wang
 
 ## How I used an assistant
 
