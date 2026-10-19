@@ -6,17 +6,22 @@ Part A is Srija Taduri's; Parts B and C are Xu Wang's.
 
 ---
 
-# Part A - Srija Taduri
+## Part A — Srija Taduri
 
-<!-- TODO(srija): required, one section per the four points below.
-     1. How you used an assistant on Part A - which parts (models,
-        routers, React components, the seed generator), and for what
-        (drafting, debugging, explaining an error).
-     2. One incorrect output it produced. Quote or paste it.
-     3. How you detected it - what you were looking at when you noticed,
-        and whether a test caught it or you caught it by reading.
-     4. How you fixed it, and what you would do differently.
-     Entries 1-5 below are Xu's and show the expected shape. -->
+### How I used an assistant
+
+I used an AI assistant to help understand the assignment requirements, inspect the React frontend, debug the job-details workflow, and review my partner’s Part B and Part C work. I reviewed the assistant’s suggestions and used them as guidance rather than directly accepting all recommendations.
+
+### Incorrect output
+
+The assistant initially suggested that the “View Details” issue was mainly caused by missing modal styling.
+
+### How I detected it
+
+I tested the backend using:
+
+```bash
+curl http://127.0.0.1:9110/jobs/1
 
 ---
 
