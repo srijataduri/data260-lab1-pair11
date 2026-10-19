@@ -32,11 +32,11 @@ function AssistantChat({ onUnauthorized }) {
   async function post(body) {
     const token = localStorage.getItem("access_token");
 
-    // A local 4B model answers in seconds once resident, but a cold load
-    // after a restart can take minutes. Give up at three, with a reason,
-    // rather than leaving the composer on "Thinking..." indefinitely.
+    // One turn means several model calls, each re-processing ~2,600
+    // tokens of tool schemas, so a turn can legitimately take minutes on
+    // this hardware. Matches the 600s the harness scripts allow.
     const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), 180000);
+    const timer = setTimeout(() => abort.abort(), 600000);
 
     let response;
     try {
@@ -52,8 +52,8 @@ function AssistantChat({ onUnauthorized }) {
     } catch (exc) {
       if (exc.name === "AbortError") {
         setError(
-          "No answer after three minutes. The model is probably still " +
-          "loading - check the uvicorn terminal, then try again."
+          "No answer after ten minutes. Check the uvicorn terminal - it " +
+          "logs each tool call as it happens."
         );
         return null;
       }

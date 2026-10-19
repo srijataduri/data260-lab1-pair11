@@ -82,7 +82,14 @@ class OllamaClient(ModelClient):
             "stream": False,
             "think": False,  
             "keep_alive": "30m", 
-            "options": {"temperature": self.temperature},
+            "options": {
+                "temperature": self.temperature,
+                # The tool schemas alone are ~2,400 tokens, and the loop
+                # appends a tool result per call, so a two-step turn
+                # passes Ollama's 4096 default and llama.cpp starts
+                # re-processing the prompt on every iteration.
+                "num_ctx": 8192,
+            },
         }
         if tools:
             payload["tools"] = tools
