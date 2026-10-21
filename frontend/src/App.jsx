@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 import StudentProfile from "./StudentProfile";
+import AssistantChat from "./AssistantChat";
 import CompanyDashboard from "./CompanyDashboard";
 import SignupForms from "./SignupForms";
 
@@ -665,6 +666,12 @@ function App() {
       );
     }
 
+    if (activeView === "assistant") {
+      return (
+        <AssistantChat onUnauthorized={handleUnauthorized} />
+      );
+    }
+
     if (activeView === "company") {
       return <CompanyDashboard />;
     }
@@ -728,6 +735,14 @@ function App() {
             onClick={() => goTo("profile")}
           >
             Profile
+          </button>
+
+          <button
+            type="button"
+            className={activeView === "assistant" ? "active-nav" : ""}
+            onClick={() => goTo("assistant")}
+          >
+            Assistant
           </button>
 
           <button
