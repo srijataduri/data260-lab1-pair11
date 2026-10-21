@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 import StudentProfile from "./StudentProfile";
-import AssistantChat from "./AssistantChat";
 import CompanyDashboard from "./CompanyDashboard";
 import SignupForms from "./SignupForms";
 
 const API = "http://127.0.0.1:9110";
 
 function App() {
+  const [activeView, setActiveView] = useState("home");
+  const [loginType, setLoginType] = useState("student");
+
   const [jobs, setJobs] = useState([]);
   const [events, setEvents] = useState([]);
   const [applications, setApplications] = useState([]);
@@ -24,12 +26,18 @@ function App() {
   const [selectedJob, setSelectedJob] = useState(null);
   const [resumeFile, setResumeFile] = useState(null);
 
+  function goTo(view) {
+    setActiveView(view);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   function handleUnauthorized() {
     localStorage.removeItem("access_token");
     setLoggedIn(false);
     setApplications([]);
     setSelectedJob(null);
     setMessage("Your session expired. Please log in again.");
+    goTo("home");
   }
 
   function handleLogout() {
@@ -38,29 +46,43 @@ function App() {
     setApplications([]);
     setSelectedJob(null);
     setMessage("You have been logged out.");
+    goTo("home");
   }
 
   async function loadJobs(query = "") {
-    const response = await fetch(
-      `${API}/jobs?page_size=20&q=${encodeURIComponent(query)}`
-    );
+    try {
+      const response = await fetch(
+        `${API}/jobs?page_size=20&q=${encodeURIComponent(query)}`
+      );
 
-    const data = await response.json();
-    setJobs(data);
+      if (!response.ok) {
+        throw new Error("Unable to load jobs");
+      }
+
+      setJobs(await response.json());
+    } catch {
+      setMessage("Unable to connect to the backend.");
+    }
   }
 
   async function loadEvents() {
-    const response = await fetch(`${API}/events?page_size=20`);
-    const data = await response.json();
-    setEvents(data);
+    try {
+      const response = await fetch(`${API}/events?page_size=20`);
+
+      if (!response.ok) {
+        throw new Error("Unable to load events");
+      }
+
+      setEvents(await response.json());
+    } catch {
+      setEventMessage("Unable to load events.");
+    }
   }
 
   async function loadApplications(
     token = localStorage.getItem("access_token")
   ) {
-    if (!token) {
-      return;
-    }
+    if (!token) return;
 
     const response = await fetch(`${API}/applications/me`, {
       headers: {
@@ -74,8 +96,7 @@ function App() {
     }
 
     if (response.ok) {
-      const data = await response.json();
-      setApplications(data);
+      setApplications(await response.json());
     }
   }
 
@@ -107,18 +128,26 @@ function App() {
       setMessage(`Welcome, ${data.student.name}!`);
 
       await loadApplications(data.access_token);
+      goTo("home");
     } catch {
       setMessage("Unable to connect to the backend.");
     }
   }
 
   async function viewDetails(jobId) {
-    const response = await fetch(`${API}/jobs/${jobId}`);
-    const data = await response.json();
+    try {
+      const response = await fetch(`${API}/jobs/${jobId}`);
 
-    setSelectedJob(data);
-    setResumeFile(null);
-    setApplicationMessage("");
+      if (!response.ok) {
+        throw new Error("Unable to load job details");
+      }
+
+      setSelectedJob(await response.json());
+      setResumeFile(null);
+      setApplicationMessage("");
+    } catch {
+      setApplicationMessage("Unable to load job details.");
+    }
   }
 
   async function applyToJob(jobId) {
@@ -202,9 +231,7 @@ function App() {
 
     const token = localStorage.getItem("access_token");
 
-    if (!token) {
-      return;
-    }
+    if (!token) return;
 
     async function verifySession() {
       const response = await fetch(`${API}/students/me/profile`, {
@@ -225,96 +252,162 @@ function App() {
     verifySession();
   }, []);
 
-  return (
-    <main className="app-shell">
-      <nav className="top-nav">
-        <h1>Handshake</h1>
-        <span>Student Recruiting Platform</span>
-      </nav>
+  function renderLogin() {
+    if (loggedIn) {
+      return (
+        <section className="login-card compact-login-card">
+          <p className="eyebrow">Student account</p>
 
-      <section className="hero">
-        <h2>Find your next opportunity</h2>
-        <p>Discover jobs, events, and career opportunities.</p>
-      </section>
+          <h2>Welcome back!</h2>
 
-      <section className="login-card">
-        <h2>{loggedIn ? "You are logged in" : "Student Login"}</h2>
+          <p className="muted-text">
+            Explore jobs, view career events, track applications, and manage
+            your profile.
+          </p>
 
-        {loggedIn && (
-          <button className="logout-button" onClick={handleLogout}>
-            Logout
-          </button>
-        )}
-
-        {!loggedIn && (
-          <form className="login-form" onSubmit={login}>
-            <label>
-              Student Email
-              <input
-                type="email"
-                placeholder="student22@test.com"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                required
-              />
-            </label>
-
-            <label>
-              Password
-              <input
-                type="password"
-                placeholder="StudentPass123"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-              />
-            </label>
-
-            <button className="login-button" type="submit">
-              Login
+          <div className="welcome-actions">
+            <button onClick={() => goTo("jobs")}>Explore Jobs</button>
+            <button onClick={() => goTo("events")}>View Events</button>
+            <button onClick={() => goTo("applications")}>
+              My Applications
             </button>
-          </form>
-        )}
-
-        {message && <p className="message">{message}</p>}
-      </section>
-
-      {loggedIn && (
-        <StudentProfile onUnauthorized={handleUnauthorized} />
-      )}
-
-      {loggedIn && (
-        <AssistantChat onUnauthorized={handleUnauthorized} />
-      )}
-
-      <CompanyDashboard />
-
-      <SignupForms />
-
-      <section className="jobs-section">
-        <div className="jobs-header">
-          <h2>Available Jobs</h2>
-
-          <div className="search-form">
-            <input
-              placeholder="Search jobs"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-
-            <button
-              className="search-button"
-              onClick={() => loadJobs(search)}
-            >
-              Search
+            <button onClick={() => goTo("profile")}>My Profile</button>
+            <button className="light-action" onClick={handleLogout}>
+              Logout
             </button>
           </div>
+
+          {message && <p className="message">{message}</p>}
+        </section>
+      );
+    }
+
+    return (
+      <section className="login-card">
+        <div className="login-tabs">
+          <button
+            type="button"
+            className={loginType === "student" ? "active-tab" : ""}
+            onClick={() => {
+              setLoginType("student");
+              setMessage("");
+            }}
+          >
+            Student Login
+          </button>
+
+          <button
+            type="button"
+            className={loginType === "company" ? "active-tab" : ""}
+            onClick={() => {
+              setLoginType("company");
+              setMessage("");
+            }}
+          >
+            Company Login
+          </button>
+        </div>
+
+        {loginType === "student" && (
+          <>
+            <p className="eyebrow">For students</p>
+
+            <h2>Student Login</h2>
+
+            <p className="muted-text">
+              Log in to apply for jobs, manage your profile, and register for
+              events.
+            </p>
+
+            <form className="login-form" onSubmit={login}>
+              <label>
+                Student Email
+                <input
+                  type="email"
+                  placeholder="student0001@pair11.test"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  required
+                />
+              </label>
+
+              <label>
+                Password
+                <input
+                  type="password"
+                  placeholder="StudentPass123"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  required
+                />
+              </label>
+
+              <button className="login-button" type="submit">
+                Student Login
+              </button>
+            </form>
+
+            {message && <p className="message">{message}</p>}
+          </>
+        )}
+
+        {loginType === "company" && (
+          <>
+            <p className="eyebrow">For employers</p>
+
+            <h2>Company Login</h2>
+
+            <p className="muted-text">
+              Sign in to manage jobs, applications, events, and company
+              information.
+            </p>
+
+            <button
+              type="button"
+              className="login-button"
+              onClick={() => goTo("company")}
+            >
+              Continue to Company Login
+            </button>
+          </>
+        )}
+      </section>
+    );
+  }
+
+  function renderJobs() {
+    return (
+      <section className="page-section jobs-section">
+        <p className="eyebrow">Explore opportunities</p>
+
+        <h2>Available Jobs</h2>
+
+        <p className="muted-text">
+          Search internships, full-time positions, and on-campus roles.
+        </p>
+
+        <div className="search-form large-search-form">
+          <input
+            placeholder="Search jobs by title, skill, or category"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+
+          <button
+            className="search-button"
+            onClick={() => loadJobs(search)}
+          >
+            Search Jobs
+          </button>
         </div>
 
         <div className="job-grid">
           {jobs.map((job) => (
             <article className="job-card" key={job.id}>
+              <div className="card-label">Job opportunity</div>
+
               <h3>{job.title}</h3>
+
               <p>{job.description}</p>
 
               <p>
@@ -355,7 +448,10 @@ function App() {
                 X
               </button>
 
+              <p className="eyebrow">Job details</p>
+
               <h2>{selectedJob.title}</h2>
+
               <p>{selectedJob.description}</p>
 
               <p>
@@ -412,24 +508,31 @@ function App() {
           </div>
         )}
       </section>
+    );
+  }
 
-      <section className="applications-section">
+  function renderApplications() {
+    return (
+      <section className="page-section applications-section">
+        <p className="eyebrow">Your activity</p>
+
         <h2>My Applications</h2>
 
         {!loggedIn && (
-          <p>Log in to view your applications.</p>
+          <p className="muted-text">
+            Please log in to view your applications.
+          </p>
         )}
 
         {loggedIn && applications.length === 0 && (
-          <p>You have not submitted any applications yet.</p>
+          <p className="muted-text">
+            You have not submitted any applications yet.
+          </p>
         )}
 
         <div className="application-grid">
           {applications.map((application) => (
-            <article
-              className="application-card"
-              key={application.id}
-            >
+            <article className="application-card" key={application.id}>
               <h3>Application #{application.id}</h3>
 
               <p>
@@ -447,21 +550,29 @@ function App() {
           ))}
         </div>
       </section>
+    );
+  }
 
-      <section className="events-section">
-        <div className="events-header">
-          <h2>Upcoming Events</h2>
-          <p>Connect with companies and grow your career network.</p>
-        </div>
+  function renderEvents() {
+    return (
+      <section className="page-section events-section">
+        <p className="eyebrow">Connect with employers</p>
 
-        {eventMessage && (
-          <p className="event-message">{eventMessage}</p>
-        )}
+        <h2>Upcoming Events</h2>
+
+        <p className="muted-text">
+          Grow your career network through events and workshops.
+        </p>
+
+        {eventMessage && <p className="event-message">{eventMessage}</p>}
 
         <div className="event-grid">
           {events.map((event) => (
             <article className="event-card" key={event.id}>
+              <div className="card-label">Career event</div>
+
               <h3>{event.name}</h3>
+
               <p>{event.description}</p>
 
               <p>
@@ -491,6 +602,186 @@ function App() {
           ))}
         </div>
       </section>
+    );
+  }
+
+  function renderHome() {
+    return (
+      <>
+        {renderLogin()}
+
+        <section className="feature-strip">
+          <article>
+            <span className="feature-icon">01</span>
+            <h3>Find relevant jobs</h3>
+            <p>
+              Search opportunities by title, category, location, and skills.
+            </p>
+            <button onClick={() => goTo("jobs")}>Explore Jobs</button>
+          </article>
+
+          <article>
+            <span className="feature-icon">02</span>
+            <h3>Build your network</h3>
+            <p>
+              Discover career events and connect with recruiting companies.
+            </p>
+            <button onClick={() => goTo("events")}>View Events</button>
+          </article>
+
+          <article>
+            <span className="feature-icon">03</span>
+            <h3>Manage your career</h3>
+            <p>
+              Keep your profile and applications organized in one place.
+            </p>
+            <button
+              onClick={() =>
+                goTo(loggedIn ? "applications" : "signup")
+              }
+            >
+              {loggedIn ? "View Applications" : "Get Started"}
+            </button>
+          </article>
+        </section>
+      </>
+    );
+  }
+
+  function renderContent() {
+    if (activeView === "home") return renderHome();
+
+    if (activeView === "jobs") return renderJobs();
+
+    if (activeView === "events") return renderEvents();
+
+    if (activeView === "applications") {
+      return renderApplications();
+    }
+
+    if (activeView === "profile") {
+      return (
+        <StudentProfile onUnauthorized={handleUnauthorized} />
+      );
+    }
+
+    if (activeView === "company") {
+      return <CompanyDashboard />;
+    }
+
+    if (activeView === "signup") {
+      return <SignupForms />;
+    }
+
+    return renderHome();
+  }
+
+  return (
+    <main className="app-shell">
+      <nav className="top-nav">
+        <button
+          type="button"
+          className="brand-button"
+          onClick={() => goTo("home")}
+        >
+          Handshake
+        </button>
+
+        <div className="top-nav-links">
+          <button
+            type="button"
+            className={activeView === "home" ? "active-nav" : ""}
+            onClick={() => goTo("home")}
+          >
+            Home
+          </button>
+
+          <button
+            type="button"
+            className={activeView === "jobs" ? "active-nav" : ""}
+            onClick={() => goTo("jobs")}
+          >
+            Jobs
+          </button>
+
+          <button
+            type="button"
+            className={activeView === "events" ? "active-nav" : ""}
+            onClick={() => goTo("events")}
+          >
+            Events
+          </button>
+
+          <button
+            type="button"
+            className={
+              activeView === "applications" ? "active-nav" : ""
+            }
+            onClick={() => goTo("applications")}
+          >
+            Applications
+          </button>
+
+          <button
+            type="button"
+            className={activeView === "profile" ? "active-nav" : ""}
+            onClick={() => goTo("profile")}
+          >
+            Profile
+          </button>
+
+          <button
+            type="button"
+            className="nav-signup-button"
+            onClick={() => goTo("signup")}
+          >
+            Sign up
+          </button>
+        </div>
+      </nav>
+
+      {activeView === "home" && (
+        <section className="hero redesigned-hero">
+          <div className="hero-content">
+            <p className="hero-kicker">DATA 260 · Pair 11</p>
+
+            <h1>Find your next opportunity</h1>
+
+            <p>
+              Discover jobs, events, and career opportunities built for
+              students and employers.
+            </p>
+
+            <div className="hero-actions">
+              <button type="button" onClick={() => goTo("jobs")}>
+                Explore Jobs
+              </button>
+
+              <button
+                type="button"
+                className="hero-light-button"
+                onClick={() => goTo("company")}
+              >
+                For Companies
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {activeView !== "home" && (
+        <header className="page-banner">
+          <p className="hero-kicker">Handshake career network</p>
+
+          <h1>
+            {activeView === "company"
+              ? "Company Login"
+              : activeView[0].toUpperCase() + activeView.slice(1)}
+          </h1>
+        </header>
+      )}
+
+      <div className="page-content">{renderContent()}</div>
     </main>
   );
 }
