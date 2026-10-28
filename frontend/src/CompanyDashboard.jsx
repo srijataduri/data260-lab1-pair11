@@ -23,7 +23,7 @@ const emptyEvent = {
   eligibility: "",
 };
 
-function CompanyDashboard() {
+function CompanyDashboard({ onLogin, onLogout, activeSection = "company-home" }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loggedIn, setLoggedIn] = useState(false);
@@ -90,7 +90,10 @@ function CompanyDashboard() {
     }
 
     loadCompanyData(token)
-      .then(() => setLoggedIn(true))
+      .then(() => {
+        setLoggedIn(true);
+        onLogin?.();
+      })
       .catch(() => {
         localStorage.removeItem("company_access_token");
         setLoggedIn(false);
@@ -125,6 +128,7 @@ function CompanyDashboard() {
       await loadCompanyData(data.access_token);
 
       setLoggedIn(true);
+      onLogin?.();
       setMessage("Company login successful.");
       setPassword("");
     } catch {
@@ -141,6 +145,7 @@ function CompanyDashboard() {
     setJobs([]);
     setEvents([]);
     setMessage("Company logged out.");
+    onLogout?.();
   }
 
   async function searchStudents(event) {
@@ -542,6 +547,14 @@ function CompanyDashboard() {
     );
   }
 
+  const showHome =
+    activeSection === "company-home" || activeSection === "home";
+  const showProfile = showHome || activeSection === "company-profile";
+  const showApplications = showHome || activeSection === "company-applications";
+  const showJobs = activeSection === "company-jobs";
+  const showEvents = activeSection === "company-events";
+  const showStudents = activeSection === "company-students";
+
   return (
     <section className="company-section">
       <div className="company-header">
@@ -553,15 +566,18 @@ function CompanyDashboard() {
           </p>
         </div>
 
-        <button className="logout-button" onClick={handleLogout}>
-          Company Logout
-        </button>
       </div>
 
       {message && <p className="company-message">{message}</p>}
 
-      <div className="company-dashboard-grid">
-        <div className="company-profile-card">
+      {(showProfile || showApplications) && (
+      <div
+        className={`company-dashboard-grid ${
+          showApplications && !showProfile ? "applications-only" : ""
+        }`}
+      >
+        {showProfile && (
+        <div id="company-profile-section" className="company-profile-card">
           <h3>Company Profile</h3>
 
           {profile ? (
@@ -588,8 +604,13 @@ function CompanyDashboard() {
             <p>Loading company profile...</p>
           )}
         </div>
+        )}
 
-        <div className="company-applications-card">
+        {showApplications && (
+        <div
+          id="company-applications-section"
+          className="company-applications-card"
+        >
           <h3>Applicants</h3>
 
           <p className="section-subtitle">
@@ -645,9 +666,12 @@ function CompanyDashboard() {
             </div>
           )}
         </div>
+        )}
       </div>
+      )}
 
-      <div className="company-management-card">
+      {showJobs && (
+      <div id="company-jobs-section" className="company-management-card">
         <h3>Manage Jobs</h3>
 
         <p className="section-subtitle">
@@ -823,8 +847,10 @@ function CompanyDashboard() {
           </div>
         )}
       </div>
+      )}
 
-      <div className="company-management-card">
+      {showEvents && (
+      <div id="company-events-section" className="company-management-card">
         <h3>Manage Events</h3>
 
         <p className="section-subtitle">
@@ -968,8 +994,10 @@ function CompanyDashboard() {
           </div>
         )}
       </div>
+      )}
 
-      <div className="student-search-card">
+      {showStudents && (
+      <div id="company-students-section" className="student-search-card">
         <h3>Search Students</h3>
 
         <form className="student-search-form" onSubmit={searchStudents}>
@@ -1052,6 +1080,7 @@ function CompanyDashboard() {
           ))}
         </div>
       </div>
+      )}
     </section>
   );
 }

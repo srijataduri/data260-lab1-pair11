@@ -10,20 +10,21 @@ const API = "http://127.0.0.1:9110";
 function App() {
   const [activeView, setActiveView] = useState("home");
   const [loginType, setLoginType] = useState("student");
-
   const [jobs, setJobs] = useState([]);
   const [events, setEvents] = useState([]);
   const [applications, setApplications] = useState([]);
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [search, setSearch] = useState("");
-
   const [message, setMessage] = useState("");
   const [eventMessage, setEventMessage] = useState("");
   const [applicationMessage, setApplicationMessage] = useState("");
-
   const [loggedIn, setLoggedIn] = useState(false);
+  const [companyLoggedIn, setCompanyLoggedIn] = useState(
+    Boolean(localStorage.getItem("company_access_token"))
+  );
+  const isAuthenticated = loggedIn || companyLoggedIn;
+  const [studentName, setStudentName] = useState("Student");
   const [selectedJob, setSelectedJob] = useState(null);
   const [resumeFile, setResumeFile] = useState(null);
 
@@ -43,9 +44,12 @@ function App() {
 
   function handleLogout() {
     localStorage.removeItem("access_token");
+    localStorage.removeItem("company_access_token");
     setLoggedIn(false);
+    setCompanyLoggedIn(false);
     setApplications([]);
     setSelectedJob(null);
+    setStudentName("Student");
     setMessage("You have been logged out.");
     goTo("home");
   }
@@ -126,9 +130,12 @@ function App() {
 
       localStorage.setItem("access_token", data.access_token);
       setLoggedIn(true);
+      setStudentName(data.student?.name || "Student");
       setMessage(`Welcome, ${data.student.name}!`);
 
       await loadApplications(data.access_token);
+
+      // Home remains the logged-in dashboard.
       goTo("home");
     } catch {
       setMessage("Unable to connect to the backend.");
@@ -246,7 +253,11 @@ function App() {
         return;
       }
 
+      const profile = await response.json();
+
       setLoggedIn(true);
+      setStudentName(profile.name || "Student");
+
       await loadApplications(token);
     }
 
@@ -254,125 +265,242 @@ function App() {
   }, []);
 
   function renderLogin() {
-    if (loggedIn) {
-      return (
-        <section className="login-card compact-login-card">
-          <p className="eyebrow">Student account</p>
+  return (
+    <section className="login-card">
+      <div className="login-tabs">
+        <button
+          type="button"
+          className={loginType === "student" ? "active-tab" : ""}
+          onClick={() => {
+            setLoginType("student");
+            setMessage("");
+          }}
+        >
+          Student Login
+        </button>
 
-          <h2>Welcome back!</h2>
+        <button
+          type="button"
+          className={loginType === "company" ? "active-tab" : ""}
+          onClick={() => {
+            setLoginType("company");
+            setMessage("");
+          }}
+        >
+          Company Login
+        </button>
+      </div>
+
+      {loginType === "student" && (
+        <>
+          <p className="eyebrow">For students</p>
+
+          <h2>Student Login</h2>
 
           <p className="muted-text">
-            Explore jobs, view career events, track applications, and manage
-            your profile.
+            Log in to apply for jobs, manage your profile, and register for
+            events.
           </p>
 
-          <div className="welcome-actions">
-            <button onClick={() => goTo("jobs")}>Explore Jobs</button>
-            <button onClick={() => goTo("events")}>View Events</button>
-            <button onClick={() => goTo("applications")}>
-              My Applications
+          <form className="login-form" onSubmit={login}>
+            <label>
+              Student Email
+              <input
+                type="email"
+                placeholder="student0001@pair11.test"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+              />
+            </label>
+
+            <label>
+              Password
+              <input
+                type="password"
+                placeholder="StudentPass123"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
+            </label>
+
+            <button className="login-button" type="submit">
+              Student Login
             </button>
-            <button onClick={() => goTo("profile")}>My Profile</button>
-            <button className="light-action" onClick={handleLogout}>
-              Logout
-            </button>
-          </div>
+          </form>
 
           {message && <p className="message">{message}</p>}
-        </section>
+        </>
+      )}
+
+      {loginType === "company" && (
+        <div className="company-login-wrapper">
+          <CompanyDashboard
+            activeSection="company-home"
+            onLogin={() => {
+              setCompanyLoggedIn(true);
+              setLoginType("company");
+              goTo("company");
+            }}
+            onLogout={() => {
+              setCompanyLoggedIn(false);
+              goTo("home");
+            }}
+          />
+        </div>
+      )}
+    </section>
+  );
+}
+
+  function renderSidebar() {
+    if (companyLoggedIn) {
+      return (
+        <aside className="student-sidebar company-sidebar">
+          <div className="sidebar-logo">H</div>
+
+          <button
+            className={
+              activeView === "company" || activeView === "home"
+                ? "sidebar-link active"
+                : "sidebar-link"
+            }
+            onClick={() => goTo("company")}
+          >
+            ◉ Home
+          </button>
+
+          <button
+            className={activeView === "company-jobs" ? "sidebar-link active" : "sidebar-link"}
+            onClick={() => goTo("company-jobs")}
+          >
+            ▣ Manage Jobs
+          </button>
+
+          <button
+            className={activeView === "company-events" ? "sidebar-link active" : "sidebar-link"}
+            onClick={() => goTo("company-events")}
+          >
+            □ Manage Events
+          </button>
+
+          <hr />
+
+          <button
+            className={activeView === "company-applications" ? "sidebar-link active" : "sidebar-link"}
+            onClick={() => goTo("company-applications")}
+          >
+            ✉ Applications
+          </button>
+
+          <button
+            className={activeView === "company-students" ? "sidebar-link active" : "sidebar-link"}
+            onClick={() => goTo("company-students")}
+          >
+            ◯ Search Students
+          </button>
+
+          <button
+            className={activeView === "company-profile" ? "sidebar-link active" : "sidebar-link"}
+            onClick={() => goTo("company-profile")}
+          >
+            ◇ Company Profile
+          </button>
+
+          <button className="sidebar-link logout-sidebar" onClick={handleLogout}>
+            Logout
+          </button>
+        </aside>
       );
     }
 
     return (
-      <section className="login-card">
-        <div className="login-tabs">
-          <button
-            type="button"
-            className={loginType === "student" ? "active-tab" : ""}
-            onClick={() => {
-              setLoginType("student");
-              setMessage("");
-            }}
-          >
-            Student Login
-          </button>
+      <aside className="student-sidebar">
+        <div className="sidebar-logo">H</div>
 
-          <button
-            type="button"
-            className={loginType === "company" ? "active-tab" : ""}
-            onClick={() => {
-              setLoginType("company");
-              setMessage("");
-            }}
-          >
-            Company Login
-          </button>
-        </div>
+        <button
+          className={
+            activeView === "home"
+              ? "sidebar-link active"
+              : "sidebar-link"
+          }
+          onClick={() => goTo("home")}
+        >
+          ◉ Home
+        </button>
 
-        {loginType === "student" && (
-          <>
-            <p className="eyebrow">For students</p>
+        <button
+          className={
+            activeView === "jobs"
+              ? "sidebar-link active"
+              : "sidebar-link"
+          }
+          onClick={() => goTo("jobs")}
+        >
+          ▣ Jobs
+        </button>
 
-            <h2>Student Login</h2>
+        <button
+          className="sidebar-link"
+          onClick={() => goTo("profile")}
+        >
+          ◇ Career Center
+        </button>
 
-            <p className="muted-text">
-              Log in to apply for jobs, manage your profile, and register for
-              events.
-            </p>
+        <hr />
 
-            <form className="login-form" onSubmit={login}>
-              <label>
-                Student Email
-                <input
-                  type="email"
-                  placeholder="student0001@pair11.test"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  required
-                />
-              </label>
+        <button
+          className={
+            activeView === "applications"
+              ? "sidebar-link active"
+              : "sidebar-link"
+          }
+          onClick={() => goTo("applications")}
+        >
+          ✉ Applications
+        </button>
 
-              <label>
-                Password
-                <input
-                  type="password"
-                  placeholder="StudentPass123"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  required
-                />
-              </label>
+        <button
+          className={
+            activeView === "events"
+              ? "sidebar-link active"
+              : "sidebar-link"
+          }
+          onClick={() => goTo("events")}
+        >
+          □ Events
+        </button>
 
-              <button className="login-button" type="submit">
-                Student Login
-              </button>
-            </form>
+        <button
+          className={
+            activeView === "profile"
+              ? "sidebar-link active"
+              : "sidebar-link"
+          }
+          onClick={() => goTo("profile")}
+        >
+          ◯ Profile
+        </button>
 
-            {message && <p className="message">{message}</p>}
-          </>
-        )}
+        <button
+          className={
+            activeView === "assistant"
+              ? "sidebar-link active"
+              : "sidebar-link"
+          }
+          onClick={() => goTo("assistant")}
+        >
+          ✦ Assistant
+        </button>
 
-        {loginType === "company" && (
-          <>
-            <p className="eyebrow">For employers</p>
-
-            <h2>Company Login</h2>
-
-            <p className="muted-text">
-              Sign in to manage jobs, applications, events, and company
-              information.
-            </p>
-
-            <button
-              type="button"
-              className="login-button"
-              onClick={() => goTo("company")}
-            >
-              Continue to Company Login
-            </button>
-          </>
-        )}
-      </section>
+        <button
+          className="sidebar-link logout-sidebar"
+          onClick={handleLogout}
+        >
+          Logout
+        </button>
+      </aside>
     );
   }
 
@@ -519,13 +647,13 @@ function App() {
 
         <h2>My Applications</h2>
 
-        {!loggedIn && (
+        {!isAuthenticated && (
           <p className="muted-text">
             Please log in to view your applications.
           </p>
         )}
 
-        {loggedIn && applications.length === 0 && (
+        {isAuthenticated && applications.length === 0 && (
           <p className="muted-text">
             You have not submitted any applications yet.
           </p>
@@ -607,73 +735,158 @@ function App() {
   }
 
   function renderHome() {
+  if (companyLoggedIn) {
     return (
-      <>
-        {renderLogin()}
-
-        <section className="feature-strip">
-          <article>
-            <span className="feature-icon">01</span>
-            <h3>Find relevant jobs</h3>
-            <p>
-              Search opportunities by title, category, location, and skills.
-            </p>
-            <button onClick={() => goTo("jobs")}>Explore Jobs</button>
-          </article>
-
-          <article>
-            <span className="feature-icon">02</span>
-            <h3>Build your network</h3>
-            <p>
-              Discover career events and connect with recruiting companies.
-            </p>
-            <button onClick={() => goTo("events")}>View Events</button>
-          </article>
-
-          <article>
-            <span className="feature-icon">03</span>
-            <h3>Manage your career</h3>
-            <p>
-              Keep your profile and applications organized in one place.
-            </p>
-            <button
-              onClick={() =>
-                goTo(loggedIn ? "applications" : "signup")
-              }
-            >
-              {loggedIn ? "View Applications" : "Get Started"}
-            </button>
-          </article>
-        </section>
-      </>
+      <CompanyDashboard
+        activeSection={activeView}
+        onLogin={() => setCompanyLoggedIn(true)}
+        onLogout={() => {
+          setCompanyLoggedIn(false);
+          goTo("home");
+        }}
+      />
     );
   }
+
+  if (loggedIn) {
+    return (
+      <section className="student-dashboard-home">
+        <h1>Welcome back, {studentName}</h1>
+
+        <section className="search-ready-card">
+          <div>
+            <h2>Get search-ready</h2>
+            <p>
+              Set up your profile to find the right opportunities.
+            </p>
+          </div>
+
+          <div className="setup-checklist">
+            <p>✓ Upload a resume</p>
+            <p>○ Complete your profile</p>
+            <p>○ Review your job search preferences</p>
+          </div>
+        </section>
+
+        <section className="career-center-card">
+          <div>
+            <h2>San Jose State University Career Center</h2>
+            <p>Get help from your career center</p>
+          </div>
+
+          <div className="career-actions">
+            <button onClick={() => goTo("jobs")}>
+              Browse Collections
+            </button>
+
+            <button onClick={() => goTo("events")}>
+              Browse Events
+            </button>
+
+            <button onClick={() => goTo("profile")}>
+              Browse Resources
+            </button>
+          </div>
+        </section>
+
+        <h2 className="dashboard-heading">Level up your skills</h2>
+
+        <section className="skills-card">
+          <div>
+            <h2>Introducing AI Skills Studio</h2>
+            <p>
+              Build projects with AI to gain relevant experience for your
+              career path.
+            </p>
+          </div>
+
+          <button onClick={() => goTo("assistant")}>
+            Start building
+          </button>
+        </section>
+      </section>
+    );
+  }
+
+  return (
+    <section className="feature-strip">
+      <article>
+        <span className="feature-icon">01</span>
+        <h3>Find relevant jobs</h3>
+        <p>
+          Search opportunities by title, category, location, and skills.
+        </p>
+        <button onClick={() => goTo("jobs")}>Explore Jobs</button>
+      </article>
+
+      <article>
+        <span className="feature-icon">02</span>
+        <h3>Build your network</h3>
+        <p>
+          Discover career events and connect with recruiting companies.
+        </p>
+        <button onClick={() => goTo("events")}>View Events</button>
+      </article>
+
+      <article>
+        <span className="feature-icon">03</span>
+        <h3>Manage your career</h3>
+        <p>
+          Keep your profile and applications organized in one place.
+        </p>
+        <button onClick={() => goTo("signup")}>Get Started</button>
+      </article>
+    </section>
+  );
+}
 
   function renderContent() {
     if (activeView === "home") return renderHome();
 
-    if (activeView === "jobs") return renderJobs();
+    if (activeView === "login") {
+      return renderLogin();
+    }
 
-    if (activeView === "events") return renderEvents();
+    if (activeView === "jobs") {
+      return renderJobs();
+    }
+
+    if (activeView === "events") {
+      return renderEvents();
+    }
 
     if (activeView === "applications") {
       return renderApplications();
     }
 
     if (activeView === "profile") {
-      return (
-        <StudentProfile onUnauthorized={handleUnauthorized} />
-      );
+      return <StudentProfile onUnauthorized={handleUnauthorized} />;
     }
 
     if (activeView === "assistant") {
-      return (
-        <AssistantChat onUnauthorized={handleUnauthorized} />
-      );
+      return <AssistantChat onUnauthorized={handleUnauthorized} />;
     }
 
-    if (activeView === "company") {
-      return <CompanyDashboard />;
+    if (
+      [
+        "company",
+        "company-jobs",
+        "company-events",
+        "company-applications",
+        "company-students",
+        "company-profile",
+      ].includes(activeView)
+    ) {
+      return (
+        <CompanyDashboard
+          activeSection={activeView}
+          onLogin={() => setCompanyLoggedIn(true)}
+          onLogout={() => {
+            setCompanyLoggedIn(false);
+            goTo("home");
+          }}
+        />
+      );
     }
 
     if (activeView === "signup") {
@@ -685,77 +898,59 @@ function App() {
 
   return (
     <main className="app-shell">
-      <nav className="top-nav">
-        <button
-          type="button"
-          className="brand-button"
-          onClick={() => goTo("home")}
-        >
-          Handshake
-        </button>
-
-        <div className="top-nav-links">
+      {!isAuthenticated && (
+        <nav className="top-nav">
           <button
             type="button"
-            className={activeView === "home" ? "active-nav" : ""}
+            className="brand-button"
             onClick={() => goTo("home")}
           >
-            Home
+            Handshake
           </button>
 
-          <button
-            type="button"
-            className={activeView === "jobs" ? "active-nav" : ""}
-            onClick={() => goTo("jobs")}
-          >
-            Jobs
-          </button>
+          <div className="top-nav-links">
+            <button
+              type="button"
+              className={activeView === "home" ? "active-nav" : ""}
+              onClick={() => goTo("home")}
+            >
+              Home
+            </button>
 
-          <button
-            type="button"
-            className={activeView === "events" ? "active-nav" : ""}
-            onClick={() => goTo("events")}
-          >
-            Events
-          </button>
+            <button
+              type="button"
+              onClick={() => goTo("jobs")}
+            >
+              Jobs
+            </button>
 
-          <button
-            type="button"
-            className={
-              activeView === "applications" ? "active-nav" : ""
-            }
-            onClick={() => goTo("applications")}
-          >
-            Applications
-          </button>
+            <button
+              type="button"
+              onClick={() => goTo("events")}
+            >
+              Events
+            </button>
 
-          <button
-            type="button"
-            className={activeView === "profile" ? "active-nav" : ""}
-            onClick={() => goTo("profile")}
-          >
-            Profile
-          </button>
+            <button
+              type="button"
+              className="nav-login-button"
+              onClick={() => goTo("login")}
+            >
+              Login
+            </button>
 
-          <button
-            type="button"
-            className={activeView === "assistant" ? "active-nav" : ""}
-            onClick={() => goTo("assistant")}
-          >
-            Assistant
-          </button>
+            <button
+              type="button"
+              className="nav-signup-button"
+              onClick={() => goTo("signup")}
+            >
+              Sign up
+            </button>
+          </div>
+        </nav>
+      )}
 
-          <button
-            type="button"
-            className="nav-signup-button"
-            onClick={() => goTo("signup")}
-          >
-            Sign up
-          </button>
-        </div>
-      </nav>
-
-      {activeView === "home" && (
+      {!isAuthenticated && activeView === "home" && (
         <section className="hero redesigned-hero">
           <div className="hero-content">
             <p className="hero-kicker">DATA 260 · Pair 11</p>
@@ -784,19 +979,52 @@ function App() {
         </section>
       )}
 
-      {activeView !== "home" && (
+      {!isAuthenticated && activeView !== "home" && (
         <header className="page-banner">
           <p className="hero-kicker">Handshake career network</p>
 
           <h1>
             {activeView === "company"
               ? "Company Login"
+              : activeView === "login"
+              ? "Login"
               : activeView[0].toUpperCase() + activeView.slice(1)}
           </h1>
         </header>
       )}
 
-      <div className="page-content">{renderContent()}</div>
+      {isAuthenticated ? (
+        <div className="student-app-layout">
+          {renderSidebar()}
+
+          <main className="student-main-content">
+            <header className="student-page-header">
+              <h2>
+                {companyLoggedIn
+                  ? {
+                      company: "Home",
+                      "company-jobs": "Manage Jobs",
+                      "company-events": "Manage Events",
+                      "company-applications": "Applications",
+                      "company-students": "Search Students",
+                      "company-profile": "Company Profile",
+                    }[activeView] || "Home"
+                  : activeView === "home"
+                  ? "Home"
+                  : activeView[0].toUpperCase() + activeView.slice(1)}
+              </h2>
+
+              <div className="student-avatar">
+                {studentName.slice(0, 2).toUpperCase()}
+              </div>
+            </header>
+
+            {renderContent()}
+          </main>
+        </div>
+      ) : (
+        <div className="page-content">{renderContent()}</div>
+      )}
     </main>
   );
 }
