@@ -145,3 +145,13 @@ per-suite timings and all measured results.
 
 `.venv/`, `node_modules/`, `__pycache__/`, `*.db`, `uploads/` (resume
 uploads), and `.env`. Copy `.env.example` to `.env` to configure a checkout.
+## Lab 2 Part 1: Docker Commands
+
+### Build the images
+
+From the repository root:
+
+```bash
+docker build -f docker/Dockerfile.backend -t p11-backend:lab2 .
+docker build -f docker/Dockerfile.frontend -t p11-frontend:lab2 .
+
