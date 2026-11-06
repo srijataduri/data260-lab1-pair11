@@ -8,11 +8,20 @@ class Settings(BaseSettings):
 
     pair: int = 11
     port_base: int = 9110
+    service: str = "student"
+    port: int = 9111
+
     db_prefix: str = "p11"
     seed: int = 11
     city_set: str = "Santa Clara,Sunnyvale,Cupertino"
 
     database_url: str
+
+    mongo_uri: str | None = None
+    mongo_db: str = "p11_handshake"
+    kafka_bootstrap_servers: str = "p11-kafka:9092"
+    kafka_topic_prefix: str = "p11."
+    ollama_base_url: str | None = None
 
     jwt_secret: str = "pair11-local-secret"
     jwt_algorithm: str = "HS256"
