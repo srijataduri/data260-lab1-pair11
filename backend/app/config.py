@@ -12,7 +12,11 @@ class Settings(BaseSettings):
     seed: int = 11
     city_set: str = "Santa Clara,Sunnyvale,Cupertino"
 
-    database_url: str
+    database_url: str = ""          # MySQL, only used by the one-off migration script
+
+    # Lab 2: MongoDB is the main datastore
+    mongo_uri: str = "mongodb://localhost:27017"
+    mongo_db: str = "p11_handshake"
 
     jwt_secret: str = "pair11-local-secret"
     jwt_algorithm: str = "HS256"

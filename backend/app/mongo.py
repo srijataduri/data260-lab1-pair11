@@ -1,0 +1,96 @@
+"""MongoDB connection and collection setup (Lab 2, Part 3).
+
+Every other module gets the database through get_mongo(), so the
+connection string lives in exactly one place (MONGO_URI / MONGO_DB).
+"""
+
+from pymongo import ASCENDING, MongoClient, ReturnDocument
+from pymongo.database import Database
+
+from .config import settings
+
+_client: MongoClient | None = None
+
+
+def get_mongo() -> Database:
+    """Return the p11_handshake database, creating the client once."""
+    global _client
+    if _client is None:
+        _client = MongoClient(settings.mongo_uri, serverSelectionTimeoutMS=5000)
+    return _client[settings.mongo_db]
+
+
+def next_id(name: str) -> int:
+    """Integer auto-increment, so API ids stay the same as in Lab 1.
+
+    counters holds one document per collection: {_id: "jobs", seq: 42}.
+    $inc is atomic, so two requests never get the same id.
+    """
+    doc = get_mongo().counters.find_one_and_update(
+        {"_id": name},
+        {"$inc": {"seq": 1}},
+        upsert=True,
+        return_document=ReturnDocument.AFTER,
+    )
+    return doc["seq"]
+
+
+# Collections that carry an integer "id" field (unique per collection).
+ID_COLLECTIONS = [
+    "students",
+    "companies",
+    "jobs",
+    "applications",
+    "events",
+    "event_registrations",
+    "student_preferences",
+    "saved_items",
+]
+
+
+def ensure_indexes() -> None:
+    """Create indexes once at startup. create_index is a no-op if it exists."""
+    db = get_mongo()
+
+    for name in ID_COLLECTIONS:
+        db[name].create_index("id", unique=True)
+
+    # Accounts: one account per email
+    db.students.create_index("email", unique=True)
+    db.companies.create_index("email", unique=True)
+
+    # Search filters used by the job / event / student-search routes
+    db.students.create_index("city")
+    db.students.create_index("major")
+    db.jobs.create_index("company_id")
+    db.jobs.create_index("location")
+    db.jobs.create_index("category")
+    db.jobs.create_index("deadline")
+    db.events.create_index("company_id")
+    db.events.create_index("event_date")
+
+    # Same rules as the old MySQL UniqueConstraints
+    db.applications.create_index(
+        [("student_id", ASCENDING), ("job_id", ASCENDING)], unique=True
+    )
+    db.event_registrations.create_index(
+        [("student_id", ASCENDING), ("event_id", ASCENDING)], unique=True
+    )
+    db.student_preferences.create_index("student_id", unique=True)
+    # saved_jobs + saved_events from Lab 1 merged into one collection
+    db.saved_items.create_index(
+        [("student_id", ASCENDING), ("item_type", ASCENDING), ("item_id", ASCENDING)],
+        unique=True,
+    )
+
+    # Sessions: TTL index -> Mongo deletes a session once expires_at passes
+    db.sessions.create_index("session_id", unique=True)
+    db.sessions.create_index("expires_at", expireAfterSeconds=0)
+
+    # Activity log: newest first per user
+    db.activity_logs.create_index([("actor_id", ASCENDING), ("ts", ASCENDING)])
+
+
+def ping() -> bool:
+    get_mongo().command("ping")
+    return True
