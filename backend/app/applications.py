@@ -7,6 +7,7 @@ from pymongo import DESCENDING, ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 from .dependencies import get_current_company, get_current_student
+from .events_bus import publish
 from .mongo import get_mongo, log_activity, next_id
 from .schemas import ApplicationResponse, ApplicationStatusUpdate
 
@@ -83,7 +84,8 @@ def apply_to_job(
 
     application.pop("_id", None)
     log_activity("student", student_id, "applied", job_id=job_id, application_id=application["id"])
-    # Part 2: publish application.created here
+    publish("application.created", application["id"],
+            {"application_id": application["id"], "student_id": student_id, "job_id": job_id})
     return application
 
 
@@ -118,5 +120,39 @@ def update_application_status(
 
     log_activity("company", current_company["id"], "application_status_changed",
                  application_id=application_id, status=data.status)
-    # Part 2: publish application.status_changed here
+    publish("application.status_changed", application_id,
+            {"application_id": application_id, "student_id": application["student_id"],
+             "job_id": application["job_id"], "status": data.status})
+    return application
+
+
+@router.post("/{application_id}/withdraw", response_model=ApplicationResponse)
+def withdraw_application(
+    application_id: int,
+    current_student: dict = Depends(get_current_student),
+) -> dict:
+    """Lab 2: a student withdraws their own application -> application.updated."""
+    db = get_mongo()
+    # student_id in the filter = a student can only withdraw their own application
+    owner_filter = {"id": application_id, "student_id": current_student["id"]}
+
+    current = db.applications.find_one(owner_filter, {"status": 1})
+    if current is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Application not found")
+    if current["status"] in {"Accepted", "Rejected", "Withdrawn"}:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Cannot withdraw an application that is already {current['status']}",
+        )
+
+    application = db.applications.find_one_and_update(
+        owner_filter,
+        {"$set": {"status": "Withdrawn", "withdrawn_at": datetime.now(timezone.utc)}},
+        projection=NO_ID,
+        return_document=ReturnDocument.AFTER,
+    )
+    log_activity("student", current_student["id"], "application_withdrawn", application_id=application_id)
+    publish("application.updated", application_id,
+            {"application_id": application_id, "student_id": current_student["id"],
+             "job_id": application["job_id"], "change": "withdrawn", "status": "Withdrawn"})
     return application

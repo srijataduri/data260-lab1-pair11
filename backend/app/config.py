@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     # (env STUDENT_SERVICE_URL; in K8s http://p11-student:9111)
     student_service_url: str = "http://localhost:9110"
 
+    # Lab 2, Part 2: Kafka (Mac: localhost:19092, containers/K8s: p11-kafka:9092)
+    kafka_bootstrap_servers: str = "localhost:19092"
+    kafka_topic_prefix: str = "p11."
+
     jwt_secret: str = "pair11-local-secret"
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 60

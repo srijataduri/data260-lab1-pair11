@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pymongo import DESCENDING, ReturnDocument
 
 from .dependencies import get_current_company
+from .events_bus import publish
 from .mongo import contains, get_mongo, log_activity, next_id, to_bson
 from .schemas import JobCreate, JobResponse, JobUpdate
 
@@ -32,7 +33,7 @@ def create_job(data: JobCreate, current_company: dict = Depends(get_current_comp
     get_mongo().jobs.insert_one(job)
     job.pop("_id", None)
     log_activity("company", current_company["id"], "job_created", job_id=job["id"])
-    # Part 2: publish job.created here
+    publish("job.created", job["id"], {"job_id": job["id"], "company_id": job["company_id"], "title": job["title"]})
     return job
 
 

@@ -5,6 +5,7 @@ from pymongo import ASCENDING, ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 from .dependencies import get_current_company, get_current_student
+from .events_bus import publish
 from .mongo import contains, get_mongo, log_activity, next_id, to_bson
 from .schemas import EventCreate, EventRegistrationResponse, EventResponse, EventUpdate
 
@@ -147,7 +148,8 @@ def register_for_event(event_id: int, student: dict = Depends(get_current_studen
 
     registration.pop("_id", None)
     log_activity("student", student["id"], "event_registered", event_id=event_id)
-    # Part 2: publish event.registration_created here
+    publish("event.registration_created", registration["id"],
+            {"registration_id": registration["id"], "event_id": event_id, "student_id": student["id"]})
     return registration
 
 
