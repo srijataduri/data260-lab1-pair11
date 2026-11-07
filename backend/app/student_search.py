@@ -1,23 +1,20 @@
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
+from pymongo import ASCENDING
 
-from .database import get_db
 from .dependencies import get_current_company
-from .models import Student
+from .mongo import contains, get_mongo
 from .schemas import StudentBrowseResponse
-
 
 router = APIRouter(
     prefix="/students",
     tags=["student search"],
 )
 
+# Never read the password hash out of the database for this route
+PUBLIC_FIELDS = {"_id": 0, "password_hash": 0}
 
-@router.get(
-    "",
-    response_model=list[StudentBrowseResponse],
-)
+
+@router.get("", response_model=list[StudentBrowseResponse])
 def search_students(
     q: str | None = Query(
         default=None,
@@ -28,44 +25,28 @@ def search_students(
     skill: str | None = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
-    current_company=Depends(get_current_company),
-    db: Session = Depends(get_db),
-) -> list[Student]:
-    statement = select(Student)
+    current_company: dict = Depends(get_current_company),   # companies only
+) -> list[dict]:
+    query: dict = {}
 
     if q:
-        search_text = f"%{q}%"
-        statement = statement.where(
-            or_(
-                Student.name.ilike(search_text),
-                Student.major.ilike(search_text),
-                Student.skillset.ilike(search_text),
-                Student.career_objective.ilike(search_text),
-            )
-        )
-
+        query["$or"] = [
+            {"name": contains(q)},
+            {"major": contains(q)},
+            {"skillset": contains(q)},
+            {"career_objective": contains(q)},
+        ]
     if city:
-        statement = statement.where(
-            Student.city.ilike(f"%{city}%")
-        )
-
+        query["city"] = contains(city)
     if major:
-        statement = statement.where(
-            Student.major.ilike(f"%{major}%")
-        )
-
+        query["major"] = contains(major)
     if skill:
-        statement = statement.where(
-            Student.skillset.ilike(f"%{skill}%")
-        )
+        query["skillset"] = contains(skill)
 
-    statement = statement.order_by(
-        Student.name.asc(),
-        Student.id.asc(),
+    cursor = (
+        get_mongo().students.find(query, PUBLIC_FIELDS)
+        .sort([("name", ASCENDING), ("id", ASCENDING)])
+        .skip((page - 1) * page_size)
+        .limit(page_size)
     )
-
-    statement = statement.offset(
-        (page - 1) * page_size
-    ).limit(page_size)
-
-    return list(db.scalars(statement).all())
+    return list(cursor)

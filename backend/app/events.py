@@ -1,138 +1,80 @@
-from datetime import date
+from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
+from pymongo import ASCENDING, ReturnDocument
+from pymongo.errors import DuplicateKeyError
 
-from .database import get_db
 from .dependencies import get_current_company, get_current_student
-from .models import Event, EventRegistration
-from .schemas import (
-    EventCreate,
-    EventRegistrationResponse,
-    EventResponse,
-    EventUpdate,
-)
+from .mongo import contains, get_mongo, log_activity, next_id, to_bson
+from .schemas import EventCreate, EventRegistrationResponse, EventResponse, EventUpdate
 
 router = APIRouter(prefix="/events", tags=["events"])
 
+NO_ID = {"_id": 0}
+ALREADY_REGISTERED = "Student is already registered for this event"
 
-@router.post(
-    "",
-    response_model=EventResponse,
-    status_code=status.HTTP_201_CREATED,
-)
-def create_event(
-    data: EventCreate,
-    company=Depends(get_current_company),
-    db: Session = Depends(get_db),
-):
-    event = Event(
-        company_id=company.id,
-        name=data.name,
-        description=data.description,
-        event_date=data.event_date,
-        event_time=data.event_time,
-        location=data.location,
-        eligibility=data.eligibility,
-    )
 
-    db.add(event)
-    db.commit()
-    db.refresh(event)
+def _event_not_found() -> HTTPException:
+    return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found")
 
+
+@router.post("", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
+def create_event(data: EventCreate, company: dict = Depends(get_current_company)) -> dict:
+    event = to_bson(data.model_dump())
+    event["id"] = next_id("events")
+    event["company_id"] = company["id"]
+
+    get_mongo().events.insert_one(event)
+    event.pop("_id", None)
+    log_activity("company", company["id"], "event_created", event_id=event["id"])
     return event
 
 
-@router.get(
-    "/company",
-    response_model=list[EventResponse],
-)
-def get_company_events(
-    company=Depends(get_current_company),
-    db: Session = Depends(get_db),
-):
-    query = (
-        select(Event)
-        .where(Event.company_id == company.id)
-        .order_by(Event.event_date.asc(), Event.id.asc())
+@router.get("/company", response_model=list[EventResponse])
+def get_company_events(company: dict = Depends(get_current_company)) -> list[dict]:
+    cursor = get_mongo().events.find({"company_id": company["id"]}, NO_ID).sort(
+        [("event_date", ASCENDING), ("id", ASCENDING)]
     )
+    return list(cursor)
 
-    return list(db.scalars(query).all())
 
-
-@router.put(
-    "/{event_id}",
-    response_model=EventResponse,
-)
+@router.put("/{event_id}", response_model=EventResponse)
 def update_company_event(
     event_id: int,
     data: EventUpdate,
-    company=Depends(get_current_company),
-    db: Session = Depends(get_db),
-):
-    event = db.scalar(
-        select(Event).where(
-            Event.id == event_id,
-            Event.company_id == company.id,
-        )
-    )
+    company: dict = Depends(get_current_company),
+) -> dict:
+    updates = to_bson(data.model_dump(exclude_unset=True))
+    owner_filter = {"id": event_id, "company_id": company["id"]}
 
+    if not updates:
+        event = get_mongo().events.find_one(owner_filter, NO_ID)
+    else:
+        event = get_mongo().events.find_one_and_update(
+            owner_filter, {"$set": updates}, projection=NO_ID,
+            return_document=ReturnDocument.AFTER,
+        )
     if not event:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Event not found",
-        )
-
-    update_data = data.model_dump(exclude_unset=True)
-
-    for field_name, field_value in update_data.items():
-        setattr(event, field_name, field_value)
-
-    db.commit()
-    db.refresh(event)
-
+        raise _event_not_found()
     return event
 
 
 @router.delete("/{event_id}")
-def delete_company_event(
-    event_id: int,
-    company=Depends(get_current_company),
-    db: Session = Depends(get_db),
-):
-    event = db.scalar(
-        select(Event).where(
-            Event.id == event_id,
-            Event.company_id == company.id,
-        )
-    )
+def delete_company_event(event_id: int, company: dict = Depends(get_current_company)) -> dict:
+    db = get_mongo()
+    owner_filter = {"id": event_id, "company_id": company["id"]}
 
-    if not event:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Event not found",
-        )
-
-    existing_registration = db.scalar(
-        select(EventRegistration.id)
-        .where(EventRegistration.event_id == event_id)
-        .limit(1)
-    )
-
-    if existing_registration:
+    if not db.events.find_one(owner_filter, {"_id": 1}):
+        raise _event_not_found()
+    if db.event_registrations.find_one({"event_id": event_id}, {"_id": 1}):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Cannot delete an event with existing registrations",
         )
 
-    db.delete(event)
-    db.commit()
-
-    return {
-        "message": "Event deleted successfully",
-        "event_id": event_id,
-    }
+    db.events.delete_one(owner_filter)
+    log_activity("company", company["id"], "event_deleted", event_id=event_id)
+    return {"message": "Event deleted successfully", "event_id": event_id}
 
 
 @router.get("", response_model=list[EventResponse])
@@ -143,120 +85,80 @@ def list_events(
     to_date: date | None = Query(default=None),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
-    db: Session = Depends(get_db),
-):
-    query = select(Event)
+) -> list[dict]:
+    query: dict = {}
 
     if q:
-        search = f"%{q}%"
-        query = query.where(
-            or_(
-                Event.name.ilike(search),
-                Event.description.ilike(search),
-                Event.location.ilike(search),
-                Event.eligibility.ilike(search),
-            )
-        )
-
+        query["$or"] = [
+            {"name": contains(q)},
+            {"description": contains(q)},
+            {"location": contains(q)},
+            {"eligibility": contains(q)},
+        ]
     if location:
-        query = query.where(Event.location.ilike(f"%{location}%"))
+        query["location"] = contains(location)
 
+    # event_date is stored as "YYYY-MM-DD", so string comparison = date comparison
+    date_range: dict = {}
     if from_date:
-        query = query.where(Event.event_date >= from_date)
-
+        date_range["$gte"] = from_date.isoformat()
     if to_date:
-        query = query.where(Event.event_date <= to_date)
+        date_range["$lte"] = to_date.isoformat()
+    if date_range:
+        query["event_date"] = date_range
 
-    query = query.order_by(Event.event_date.asc())
-    query = query.offset((page - 1) * page_size).limit(page_size)
-
-    return db.scalars(query).all()
+    cursor = (
+        get_mongo().events.find(query, NO_ID)
+        .sort("event_date", ASCENDING)
+        .skip((page - 1) * page_size)
+        .limit(page_size)
+    )
+    return list(cursor)
 
 
 @router.get("/{event_id}", response_model=EventResponse)
-def get_event(
-    event_id: int,
-    db: Session = Depends(get_db),
-):
-    event = db.get(Event, event_id)
-
+def get_event(event_id: int) -> dict:
+    event = get_mongo().events.find_one({"id": event_id}, NO_ID)
     if not event:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Event not found",
-        )
-
+        raise _event_not_found()
     return event
 
 
-@router.post(
-    "/{event_id}/register",
-    response_model=EventRegistrationResponse,
-    status_code=status.HTTP_201_CREATED,
-)
-def register_for_event(
-    event_id: int,
-    student=Depends(get_current_student),
-    db: Session = Depends(get_db),
-):
-    event = db.get(Event, event_id)
+@router.post("/{event_id}/register", response_model=EventRegistrationResponse,
+             status_code=status.HTTP_201_CREATED)
+def register_for_event(event_id: int, student: dict = Depends(get_current_student)) -> dict:
+    db = get_mongo()
 
-    if not event:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Event not found",
-        )
+    if not db.events.find_one({"id": event_id}, {"_id": 1}):
+        raise _event_not_found()
+    if db.event_registrations.find_one({"student_id": student["id"], "event_id": event_id}, {"_id": 1}):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=ALREADY_REGISTERED)
 
-    existing = db.scalar(
-        select(EventRegistration).where(
-            EventRegistration.student_id == student.id,
-            EventRegistration.event_id == event_id,
-        )
-    )
+    registration = {
+        "id": next_id("event_registrations"),
+        "student_id": student["id"],
+        "event_id": event_id,
+        "registered_at": datetime.now(timezone.utc),
+    }
+    try:
+        db.event_registrations.insert_one(registration)
+    except DuplicateKeyError:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=ALREADY_REGISTERED)
 
-    if existing:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Student is already registered for this event",
-        )
-
-    registration = EventRegistration(
-        student_id=student.id,
-        event_id=event_id,
-    )
-
-    db.add(registration)
-    db.commit()
-    db.refresh(registration)
-
+    registration.pop("_id", None)
+    log_activity("student", student["id"], "event_registered", event_id=event_id)
+    # Part 2: publish event.registration_created here
     return registration
 
 
-@router.get(
-    "/{event_id}/registrations",
-    response_model=list[EventRegistrationResponse],
-)
-def get_event_registrations(
-    event_id: int,
-    company=Depends(get_current_company),
-    db: Session = Depends(get_db),
-):
-    event = db.get(Event, event_id)
-
+@router.get("/{event_id}/registrations", response_model=list[EventRegistrationResponse])
+def get_event_registrations(event_id: int, company: dict = Depends(get_current_company)) -> list[dict]:
+    event = get_mongo().events.find_one({"id": event_id}, {"company_id": 1})
     if not event:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Event not found",
-        )
-
-    if event.company_id != company.id:
+        raise _event_not_found()
+    if event["company_id"] != company["id"]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You can only view registrations for your own events",
         )
-
-    query = select(EventRegistration).where(
-        EventRegistration.event_id == event_id
-    )
-
-    return db.scalars(query).all()
+    return list(get_mongo().event_registrations.find({"event_id": event_id}, NO_ID))

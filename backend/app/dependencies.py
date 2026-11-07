@@ -1,21 +1,28 @@
+"""Who is calling? Used by every protected route.
+
+Lab 2: a request is accepted only if its JWT is valid AND the session it
+points to still exists in Mongo (not logged out, not expired).
+The current user is returned as a plain dict (a Mongo document).
+"""
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
-from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from .config import settings
-from .database import get_db
-from .models import Company, Student
-
+from .mongo import get_mongo
+from .security import find_active_session
 
 bearer_scheme = HTTPBearer()
 
 
-def get_current_student(
+def _unauthorized(detail: str) -> HTTPException:
+    return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=detail)
+
+
+def get_current_session(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-) -> Student:
+) -> dict:
     try:
         payload = jwt.decode(
             credentials.credentials,
@@ -23,80 +30,34 @@ def get_current_student(
             algorithms=[settings.jwt_algorithm],
         )
     except JWTError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired token",
-        )
+        raise _unauthorized("Invalid or expired token")
 
-    subject = payload.get("sub")
+    session_id = payload.get("sid")
+    if not isinstance(session_id, str):
+        raise _unauthorized("Token has no session")
 
-    if not isinstance(subject, str) or not subject.startswith("student:"):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Student token required",
-        )
+    session = find_active_session(session_id)
+    if session is None:
+        raise _unauthorized("Session expired or logged out")
+    return session
 
-    try:
-        student_id = int(subject.split(":", 1)[1])
-    except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid student token",
-        )
 
-    student = db.scalar(
-        select(Student).where(Student.id == student_id)
-    )
+def _current_user(session: dict, user_type: str, collection: str) -> dict:
+    if session["user_type"] != user_type:
+        raise _unauthorized(f"{user_type.capitalize()} token required")
 
-    if not student:
+    user = get_mongo()[collection].find_one({"id": session["user_id"]}, {"_id": 0})
+    if user is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Student not found",
+            detail=f"{user_type.capitalize()} not found",
         )
+    return user
 
-    return student
+
+def get_current_student(session: dict = Depends(get_current_session)) -> dict:
+    return _current_user(session, "student", "students")
 
 
-def get_current_company(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-) -> Company:
-    try:
-        payload = jwt.decode(
-            credentials.credentials,
-            settings.jwt_secret,
-            algorithms=[settings.jwt_algorithm],
-        )
-    except JWTError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired token",
-        )
-
-    subject = payload.get("sub")
-
-    if not isinstance(subject, str) or not subject.startswith("company:"):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Company token required",
-        )
-
-    try:
-        company_id = int(subject.split(":", 1)[1])
-    except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid company token",
-        )
-
-    company = db.scalar(
-        select(Company).where(Company.id == company_id)
-    )
-
-    if not company:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Company not found",
-        )
-
-    return company
+def get_current_company(session: dict = Depends(get_current_session)) -> dict:
+    return _current_user(session, "company", "companies")

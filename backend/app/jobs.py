@@ -1,148 +1,90 @@
-from datetime import date
+from datetime import date, datetime, timezone
+from decimal import Decimal
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
-from typing import Optional
-from decimal import Decimal
+from pymongo import DESCENDING, ReturnDocument
 
-from .database import get_db
 from .dependencies import get_current_company
-from .models import Application, Job
+from .mongo import contains, get_mongo, log_activity, next_id, to_bson
 from .schemas import JobCreate, JobResponse, JobUpdate
-
 
 router = APIRouter(
     prefix="/jobs",
     tags=["jobs"],
 )
 
-@router.post(
-    "",
-    response_model=JobResponse,
-    status_code=status.HTTP_201_CREATED,
-)
-def create_job(
-    data: JobCreate,
-    current_company=Depends(get_current_company),
-    db: Session = Depends(get_db),
-) -> Job:
-    job = Job(
-        company_id=current_company.id,
-        title=data.title,
-        posting_date=data.posting_date or date.today(),
-        deadline=data.deadline,
-        location=data.location,
-        salary=data.salary,
-        description=data.description,
-        category=data.category,
-        skills=data.skills,
-        is_remote=data.is_remote,
-    )
+NO_ID = {"_id": 0}
 
-    db.add(job)
-    db.commit()
-    db.refresh(job)
 
+def _job_not_found() -> HTTPException:
+    return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
+
+
+@router.post("", response_model=JobResponse, status_code=status.HTTP_201_CREATED)
+def create_job(data: JobCreate, current_company: dict = Depends(get_current_company)) -> dict:
+    job = to_bson(data.model_dump())
+    job["posting_date"] = job["posting_date"] or date.today().isoformat()
+    job["id"] = next_id("jobs")
+    job["company_id"] = current_company["id"]
+    job["created_at"] = datetime.now(timezone.utc)
+
+    get_mongo().jobs.insert_one(job)
+    job.pop("_id", None)
+    log_activity("company", current_company["id"], "job_created", job_id=job["id"])
+    # Part 2: publish job.created here
     return job
 
 
-@router.get(
-    "/company",
-    response_model=list[JobResponse],
-)
-def get_company_jobs(
-    current_company=Depends(get_current_company),
-    db: Session = Depends(get_db),
-) -> list[Job]:
-    statement = (
-        select(Job)
-        .where(Job.company_id == current_company.id)
-        .order_by(Job.created_at.desc(), Job.id.desc())
+@router.get("/company", response_model=list[JobResponse])
+def get_company_jobs(current_company: dict = Depends(get_current_company)) -> list[dict]:
+    cursor = get_mongo().jobs.find({"company_id": current_company["id"]}, NO_ID).sort(
+        [("created_at", DESCENDING), ("id", DESCENDING)]
     )
+    return list(cursor)
 
-    return list(db.scalars(statement).all())
 
-
-@router.put(
-    "/{job_id}",
-    response_model=JobResponse,
-)
+@router.put("/{job_id}", response_model=JobResponse)
 def update_company_job(
     job_id: int,
     data: JobUpdate,
-    current_company=Depends(get_current_company),
-    db: Session = Depends(get_db),
-) -> Job:
-    job = db.scalar(
-        select(Job).where(
-            Job.id == job_id,
-            Job.company_id == current_company.id,
-        )
-    )
+    current_company: dict = Depends(get_current_company),
+) -> dict:
+    updates = to_bson(data.model_dump(exclude_unset=True))
+    # company_id in the filter = ownership check: another company's job -> 404
+    owner_filter = {"id": job_id, "company_id": current_company["id"]}
 
+    if not updates:
+        job = get_mongo().jobs.find_one(owner_filter, NO_ID)
+    else:
+        job = get_mongo().jobs.find_one_and_update(
+            owner_filter, {"$set": updates}, projection=NO_ID,
+            return_document=ReturnDocument.AFTER,
+        )
     if not job:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Job not found",
-        )
-
-    update_data = data.model_dump(exclude_unset=True)
-
-    for field_name, field_value in update_data.items():
-        setattr(job, field_name, field_value)
-
-    db.commit()
-    db.refresh(job)
-
+        raise _job_not_found()
     return job
 
 
-@router.delete(
-    "/{job_id}",
-)
-def delete_company_job(
-    job_id: int,
-    current_company=Depends(get_current_company),
-    db: Session = Depends(get_db),
-) -> dict:
-    job = db.scalar(
-        select(Job).where(
-            Job.id == job_id,
-            Job.company_id == current_company.id,
-        )
-    )
+@router.delete("/{job_id}")
+def delete_company_job(job_id: int, current_company: dict = Depends(get_current_company)) -> dict:
+    db = get_mongo()
+    owner_filter = {"id": job_id, "company_id": current_company["id"]}
 
-    if not job:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Job not found",
-        )
-
-    existing_application = db.scalar(
-        select(Application.id)
-        .where(Application.job_id == job_id)
-        .limit(1)
-    )
-
-    if existing_application:
+    if not db.jobs.find_one(owner_filter, {"_id": 1}):
+        raise _job_not_found()
+    if db.applications.find_one({"job_id": job_id}, {"_id": 1}):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Cannot delete a job with existing applications",
         )
 
-    db.delete(job)
-    db.commit()
+    db.jobs.delete_one(owner_filter)
+    log_activity("company", current_company["id"], "job_deleted", job_id=job_id)
+    return {"message": "Job deleted successfully", "job_id": job_id}
 
-    return {
-        "message": "Job deleted successfully",
-        "job_id": job_id,
-    }
 
-@router.get(
-    "",
-    response_model=list[JobResponse],
-)
+@router.get("", response_model=list[JobResponse])
 def search_jobs(
     q: str | None = Query(default=None, description="Search title, description, or skills"),
     location: str | None = None,
@@ -152,67 +94,39 @@ def search_jobs(
     is_remote: bool | None = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
-    db: Session = Depends(get_db),
-) -> list[Job]:
-    statement = select(Job)
+) -> list[dict]:
+    query: dict = {}
 
     if q:
-        search_text = f"%{q}%"
-        statement = statement.where(
-            or_(
-                Job.title.ilike(search_text),
-                Job.description.ilike(search_text),
-                Job.skills.ilike(search_text),
-            )
-        )
-
+        query["$or"] = [{"title": contains(q)}, {"description": contains(q)}, {"skills": contains(q)}]
     if location:
-        statement = statement.where(
-            Job.location.ilike(f"%{location}%")
-        )
-
+        query["location"] = contains(location)
     if category:
-        statement = statement.where(
-            Job.category.ilike(f"%{category}%")
-        )
+        query["category"] = contains(category)
 
+    salary: dict = {}
     if min_salary is not None:
-        statement = statement.where(Job.salary >= min_salary)
-
+        salary["$gte"] = float(min_salary)
     if max_salary is not None:
-        statement = statement.where(Job.salary <= max_salary)
+        salary["$lte"] = float(max_salary)
+    if salary:
+        query["salary"] = salary
 
     if is_remote is not None:
-        statement = statement.where(Job.is_remote == is_remote)
+        query["is_remote"] = is_remote
 
-    statement = statement.order_by(
-        Job.posting_date.desc(),
-        Job.id.desc(),
+    cursor = (
+        get_mongo().jobs.find(query, NO_ID)
+        .sort([("posting_date", DESCENDING), ("id", DESCENDING)])
+        .skip((page - 1) * page_size)
+        .limit(page_size)
     )
-
-    statement = statement.offset(
-        (page - 1) * page_size
-    ).limit(page_size)
-
-    return list(db.scalars(statement).all())
+    return list(cursor)
 
 
-@router.get(
-    "/{job_id}",
-    response_model=JobResponse,
-)
-def get_job_details(
-    job_id: int,
-    db: Session = Depends(get_db),
-) -> Job:
-    job = db.scalar(
-        select(Job).where(Job.id == job_id)
-    )
-
+@router.get("/{job_id}", response_model=JobResponse)
+def get_job_details(job_id: int) -> dict:
+    job = get_mongo().jobs.find_one({"id": job_id}, NO_ID)
     if not job:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Job not found",
-        )
-
+        raise _job_not_found()
     return job

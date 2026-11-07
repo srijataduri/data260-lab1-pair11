@@ -94,3 +94,47 @@ def ensure_indexes() -> None:
 def ping() -> bool:
     get_mongo().command("ping")
     return True
+
+
+def log_activity(actor_type: str, actor_id: int, action: str, **details) -> None:
+    """Append one line to activity_logs (login, logout, apply, register, ...)."""
+    from datetime import datetime, timezone
+
+    get_mongo().activity_logs.insert_one(
+        {
+            "actor_type": actor_type,
+            "actor_id": actor_id,
+            "action": action,
+            "details": details,
+            "ts": datetime.now(timezone.utc),
+        }
+    )
+
+
+def to_bson(values: dict) -> dict:
+    """Make request data storable: Decimal -> float, date -> "YYYY-MM-DD".
+
+    Same rules as the migration script, so migrated docs and new docs
+    look exactly the same.
+    """
+    from datetime import date, datetime
+    from decimal import Decimal
+
+    out = {}
+    for key, value in values.items():
+        if isinstance(value, Decimal):
+            value = float(value)
+        elif isinstance(value, date) and not isinstance(value, datetime):
+            value = value.isoformat()
+        out[key] = value
+    return out
+
+
+def contains(text: str) -> dict:
+    """Case-insensitive "contains" filter, the Mongo version of SQL ILIKE '%text%'.
+
+    re.escape stops user input like ".*" from being treated as a regex.
+    """
+    import re
+
+    return {"$regex": re.escape(text), "$options": "i"}
