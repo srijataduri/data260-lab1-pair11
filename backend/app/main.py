@@ -10,6 +10,7 @@ from . import events
 from fastapi.middleware.cors import CORSMiddleware
 from .student_search import router as student_search_router
 from .routers.assistant import router as assistant_router
+from .saved_items import router as saved_items_router
 
 
 app = FastAPI(
@@ -35,6 +36,7 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(profile_router)
+app.include_router(saved_items_router)   # Lab 2: student service
 app.include_router(jobs_router)
 app.include_router(applications_router)
 app.include_router(events.router)

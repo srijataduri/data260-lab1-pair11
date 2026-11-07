@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     mongo_uri: str = "mongodb://localhost:27017"
     mongo_db: str = "p11_handshake"
 
+    # Lab 2: the assistant saves items through the student service
+    # (env STUDENT_SERVICE_URL; in K8s http://p11-student:9111)
+    student_service_url: str = "http://localhost:9110"
+
     jwt_secret: str = "pair11-local-secret"
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 60

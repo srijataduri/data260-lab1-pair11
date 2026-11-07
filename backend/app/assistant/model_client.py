@@ -7,14 +7,16 @@ Nothing else may talk to Ollama directly.
 from __future__ import annotations
 
 import json
+import os
 import re
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from typing import Any
 
-OLLAMA_URL = "http://localhost:11434/api/chat"
-DEFAULT_MODEL = "qwen3:4b"
+# Lab 2: configurable, so the same image works locally and against Ollama on AWS
+OLLAMA_URL = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/") + "/api/chat"
+DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3:4b")
 DEFAULT_TIMEOUT = 600
 
 _THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
