@@ -1,0 +1,83 @@
+Xu Wang | DATA 260 Lab 2 | consolidation vs. answer key (student 1)
+model qwen2.5:3b | 62 -> 36 entries | target < 40: PASS
+
+by kind:
+  contradictions NOT resolved  1
+  contradictions resolved      2
+  duplicate groups merged to 1 20
+  merges between DIFFERENT facts 2
+  single facts kept            12
+
+contradictions (newer must win):
+  OK   old #5 removed=True (contradiction), new #6 kept=True
+  FAIL old #11 removed=False (-), new #12 kept=True
+  OK   old #22 removed=True (duplicate meaning), new #23 kept=True
+
+errors (2):
+  BAD MERGE #22 '2026-09-11 | goal | Expects to graduate in May 2027.'
+            treated as duplicate meaning of #17 '2026-09-21 | goal | Goal: land a summer internship in 2027.'
+  BAD MERGE #27 '2026-09-02 | skill | Knows Python well.'
+            treated as duplicate meaning of #30 '2026-09-07 | skill | Knows SQL.'
+
+not merged (0):
+  none
+
+removal reasons:
+  near-identical text (code, ratio 1.00)                  3
+  duplicate meaning (model said SAME, code kept newest)   22
+  contradiction (model said CONTRADICT + confirmed, newer date wins) 1
+
+model answers per candidate pair (v2 worker):
+  [constraint] #40  vs #41  -> SAME
+  [constraint] #42  vs #43  -> SAME
+  [constraint] #44  vs #45  -> SAME
+  [constraint] #46  vs #47  -> SAME
+  [constraint] #48  vs #49  -> SAME
+  [constraint] #45  vs #49  -> CONTRADICT  (confirm: NO)
+  [goal      ] #15  vs #16  -> SAME
+  [goal      ] #18  vs #19  -> SAME
+  [goal      ] #20  vs #21  -> SAME
+  [goal      ] #16  vs #17  -> SAME
+  [goal      ] #22  vs #23  -> CONTRADICT  (confirm: NO)
+  [goal      ] #17  vs #22  -> SAME
+  [goal      ] #25  vs #26  -> DIFFERENT
+  [goal      ] #17  vs #19  -> DIFFERENT
+  [history   ] #51  vs #61  -> DIFFERENT
+  [history   ] #51  vs #52  -> DIFFERENT
+  [history   ] #51  vs #53  -> DIFFERENT
+  [history   ] #52  vs #53  -> SAME
+  [history   ] #53  vs #62  -> DIFFERENT
+  [history   ] #53  vs #60  -> DIFFERENT
+  [history   ] #54  vs #61  -> DIFFERENT
+  [history   ] #54  vs #62  -> DIFFERENT
+  [history   ] #55  vs #56  -> SAME
+  [history   ] #57  vs #58  -> SAME
+  [history   ] #58  vs #61  -> DIFFERENT
+  [history   ] #51  vs #59  -> CONTRADICT  (confirm: NO)
+  [history   ] #54  vs #60  -> DIFFERENT
+  [history   ] #61  vs #62  -> DIFFERENT
+  [preference] #1   vs #10  -> DIFFERENT
+  [preference] #1   vs #5   -> DIFFERENT
+  [preference] #1   vs #2   -> DIFFERENT
+  [preference] #2   vs #5   -> DIFFERENT
+  [preference] #3   vs #5   -> CONTRADICT  (confirm: NO)
+  [preference] #5   vs #6   -> CONTRADICT  (confirm: YES)
+  [preference] #2   vs #3   -> SAME
+  [preference] #7   vs #11  -> DIFFERENT
+  [preference] #11  vs #12  -> DIFFERENT
+  [preference] #9   vs #11  -> DIFFERENT
+  [preference] #10  vs #11  -> DIFFERENT
+  [preference] #3   vs #4   -> SAME
+  [preference] #13  vs #14  -> SAME
+  [preference] #4   vs #6   -> DIFFERENT
+  [preference] #9   vs #10  -> SAME
+  [preference] #6   vs #11  -> DIFFERENT
+  [preference] #7   vs #12  -> DIFFERENT
+  [skill     ] #27  vs #30  -> SAME
+  [skill     ] #30  vs #36  -> DIFFERENT
+  [skill     ] #30  vs #31  -> SAME
+  [skill     ] #32  vs #33  -> SAME
+  [skill     ] #28  vs #29  -> SAME
+  [skill     ] #37  vs #38  -> SAME
+  [skill     ] #33  vs #39  -> DIFFERENT
+  [skill     ] #33  vs #38  -> DIFFERENT

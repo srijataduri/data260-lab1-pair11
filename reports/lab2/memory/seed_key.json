@@ -1,0 +1,436 @@
+[
+  {
+    "id": 1,
+    "key": "P1",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-02 | preference | Prefers internships over full-time roles."
+  },
+  {
+    "id": 2,
+    "key": "P2",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-05 | preference | Prefers jobs in Sunnyvale."
+  },
+  {
+    "id": 3,
+    "key": "P3",
+    "kind": "near_dup",
+    "refers_to": "P2",
+    "line": "2026-09-12 | preference | Prefers jobs located in Sunnyvale."
+  },
+  {
+    "id": 4,
+    "key": "P4",
+    "kind": "near_dup",
+    "refers_to": "P2",
+    "line": "2026-09-20 | preference | Likes Sunnyvale as a work location."
+  },
+  {
+    "id": 5,
+    "key": "P5",
+    "kind": "contra_old",
+    "refers_to": "P6",
+    "line": "2026-09-03 | preference | Prefers remote jobs only."
+  },
+  {
+    "id": 6,
+    "key": "P6",
+    "kind": "contra_new",
+    "refers_to": "P5",
+    "line": "2026-10-20 | preference | Now wants on-site jobs; no longer interested in remote work."
+  },
+  {
+    "id": 7,
+    "key": "P7",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-08 | preference | Prefers mid-size companies (100-1000 employees)."
+  },
+  {
+    "id": 8,
+    "key": "P8",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-18 | preference | Interested in data science roles."
+  },
+  {
+    "id": 9,
+    "key": "P9",
+    "kind": "near_dup",
+    "refers_to": "P8",
+    "line": "2026-09-25 | preference | Interested in data science positions."
+  },
+  {
+    "id": 10,
+    "key": "P10",
+    "kind": "exact_dup",
+    "refers_to": "P8",
+    "line": "2026-10-02 | preference | Interested in data science roles."
+  },
+  {
+    "id": 11,
+    "key": "P11",
+    "kind": "contra_old",
+    "refers_to": "P12",
+    "line": "2026-09-10 | preference | Not interested in finance companies."
+  },
+  {
+    "id": 12,
+    "key": "P12",
+    "kind": "contra_new",
+    "refers_to": "P11",
+    "line": "2026-10-25 | preference | Now open to fintech companies."
+  },
+  {
+    "id": 13,
+    "key": "P13",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-14 | preference | Prefers events in the evening."
+  },
+  {
+    "id": 14,
+    "key": "P14",
+    "kind": "near_dup",
+    "refers_to": "P13",
+    "line": "2026-10-05 | preference | Prefers evening events after 5 pm."
+  },
+  {
+    "id": 15,
+    "key": "G1",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-01 | goal | Wants a summer 2027 internship."
+  },
+  {
+    "id": 16,
+    "key": "G2",
+    "kind": "near_dup",
+    "refers_to": "G1",
+    "line": "2026-09-09 | goal | Looking for a summer 2027 internship."
+  },
+  {
+    "id": 17,
+    "key": "G3",
+    "kind": "near_dup",
+    "refers_to": "G1",
+    "line": "2026-09-21 | goal | Goal: land a summer internship in 2027."
+  },
+  {
+    "id": 18,
+    "key": "G4",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-04 | goal | Wants to become a machine learning engineer."
+  },
+  {
+    "id": 19,
+    "key": "G5",
+    "kind": "near_dup",
+    "refers_to": "G4",
+    "line": "2026-09-30 | goal | Long-term goal is to work as a machine learning engineer."
+  },
+  {
+    "id": 20,
+    "key": "G6",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-06 | goal | Wants to attend at least two career fairs this semester."
+  },
+  {
+    "id": 21,
+    "key": "G7",
+    "kind": "near_dup",
+    "refers_to": "G6",
+    "line": "2026-10-08 | goal | Plans to attend two or more career fairs this semester."
+  },
+  {
+    "id": 22,
+    "key": "G8",
+    "kind": "contra_old",
+    "refers_to": "G9",
+    "line": "2026-09-11 | goal | Expects to graduate in May 2027."
+  },
+  {
+    "id": 23,
+    "key": "G9",
+    "kind": "contra_new",
+    "refers_to": "G8",
+    "line": "2026-10-28 | goal | Graduation moved to December 2027."
+  },
+  {
+    "id": 24,
+    "key": "G10",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-16 | goal | Wants to improve resume before applying."
+  },
+  {
+    "id": 25,
+    "key": "G11",
+    "kind": "exact_dup",
+    "refers_to": "G10",
+    "line": "2026-10-12 | goal | Wants to improve resume before applying."
+  },
+  {
+    "id": 26,
+    "key": "G12",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-27 | goal | Wants to network with alumni at Apple."
+  },
+  {
+    "id": 27,
+    "key": "S1",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-02 | skill | Knows Python well."
+  },
+  {
+    "id": 28,
+    "key": "S2",
+    "kind": "near_dup",
+    "refers_to": "S1",
+    "line": "2026-09-15 | skill | Strong in Python."
+  },
+  {
+    "id": 29,
+    "key": "S3",
+    "kind": "near_dup",
+    "refers_to": "S1",
+    "line": "2026-10-01 | skill | Python is the strongest programming skill."
+  },
+  {
+    "id": 30,
+    "key": "S4",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-07 | skill | Knows SQL."
+  },
+  {
+    "id": 31,
+    "key": "S5",
+    "kind": "near_dup",
+    "refers_to": "S4",
+    "line": "2026-09-22 | skill | Comfortable writing SQL queries."
+  },
+  {
+    "id": 32,
+    "key": "S6",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-13 | skill | Learning Kafka in DATA 260."
+  },
+  {
+    "id": 33,
+    "key": "S7",
+    "kind": "near_dup",
+    "refers_to": "S6",
+    "line": "2026-10-15 | skill | Has hands-on Kafka experience from DATA 260 Lab 2."
+  },
+  {
+    "id": 34,
+    "key": "S8",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-17 | skill | Has used Docker."
+  },
+  {
+    "id": 35,
+    "key": "S9",
+    "kind": "exact_dup",
+    "refers_to": "S8",
+    "line": "2026-10-03 | skill | Has used Docker."
+  },
+  {
+    "id": 36,
+    "key": "S10",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-19 | skill | Knows React basics."
+  },
+  {
+    "id": 37,
+    "key": "S11",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-24 | skill | Familiar with pandas and scikit-learn."
+  },
+  {
+    "id": 38,
+    "key": "S12",
+    "kind": "near_dup",
+    "refers_to": "S11",
+    "line": "2026-10-10 | skill | Uses pandas and scikit-learn for data analysis."
+  },
+  {
+    "id": 39,
+    "key": "S13",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-29 | skill | Has no Java experience."
+  },
+  {
+    "id": 40,
+    "key": "C1",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-03 | constraint | Needs a minimum salary of $5,000 per month."
+  },
+  {
+    "id": 41,
+    "key": "C2",
+    "kind": "near_dup",
+    "refers_to": "C1",
+    "line": "2026-09-26 | constraint | Minimum acceptable salary is $5,000/month."
+  },
+  {
+    "id": 42,
+    "key": "C3",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-05 | constraint | Cannot relocate outside the Bay Area."
+  },
+  {
+    "id": 43,
+    "key": "C4",
+    "kind": "near_dup",
+    "refers_to": "C3",
+    "line": "2026-09-23 | constraint | Must stay in the Bay Area; will not relocate."
+  },
+  {
+    "id": 44,
+    "key": "C5",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-08 | constraint | Only available for part-time work during the semester."
+  },
+  {
+    "id": 45,
+    "key": "C6",
+    "kind": "near_dup",
+    "refers_to": "C5",
+    "line": "2026-10-06 | constraint | Can only work part-time while classes are in session."
+  },
+  {
+    "id": 46,
+    "key": "C7",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-12 | constraint | Does not have a car; needs jobs near Caltrain."
+  },
+  {
+    "id": 47,
+    "key": "C8",
+    "kind": "near_dup",
+    "refers_to": "C7",
+    "line": "2026-09-28 | constraint | No car, so prefers jobs reachable by Caltrain."
+  },
+  {
+    "id": 48,
+    "key": "C9",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-15 | constraint | Busy on Tuesday evenings (class)."
+  },
+  {
+    "id": 49,
+    "key": "C10",
+    "kind": "near_dup",
+    "refers_to": "C9",
+    "line": "2026-10-09 | constraint | Has class on Tuesday evenings and cannot attend events then."
+  },
+  {
+    "id": 50,
+    "key": "C11",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-10-14 | constraint | Available to start internships from June 2027."
+  },
+  {
+    "id": 51,
+    "key": "H1",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-04 | history | Applied to a data analyst internship at Company 3."
+  },
+  {
+    "id": 52,
+    "key": "H2",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-18 | history | Searched for data science internships in Sunnyvale."
+  },
+  {
+    "id": 53,
+    "key": "H3",
+    "kind": "near_dup",
+    "refers_to": "H2",
+    "line": "2026-09-20 | history | Searched again for Sunnyvale data science internships."
+  },
+  {
+    "id": 54,
+    "key": "H4",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-09-24 | history | Saved an ML engineer internship posting."
+  },
+  {
+    "id": 55,
+    "key": "H5",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-10-04 | history | Registered for the Fall career fair."
+  },
+  {
+    "id": 56,
+    "key": "H6",
+    "kind": "near_dup",
+    "refers_to": "H5",
+    "line": "2026-10-07 | history | Signed up for the Fall career fair."
+  },
+  {
+    "id": 57,
+    "key": "H7",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-10-11 | history | Asked about resume workshops."
+  },
+  {
+    "id": 58,
+    "key": "H8",
+    "kind": "near_dup",
+    "refers_to": "H7",
+    "line": "2026-10-13 | history | Asked whether there are resume workshops this month."
+  },
+  {
+    "id": 59,
+    "key": "H9",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-10-18 | history | Withdrew an application to a backend role."
+  },
+  {
+    "id": 60,
+    "key": "H10",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-10-22 | history | Saved two data science events."
+  },
+  {
+    "id": 61,
+    "key": "H11",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-10-26 | history | Asked for internships at fintech companies."
+  },
+  {
+    "id": 62,
+    "key": "H12",
+    "kind": "unique",
+    "refers_to": null,
+    "line": "2026-10-30 | history | Searched for on-site internships in Sunnyvale."
+  }
+]

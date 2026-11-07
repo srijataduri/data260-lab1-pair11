@@ -1,0 +1,92 @@
+Xu Wang | DATA 260 Lab 2 | consolidation vs. answer key (student 1)
+model qwen2.5:3b | 62 -> 32 entries | target < 40: PASS
+
+by kind:
+  contradictions NOT resolved  1
+  contradictions resolved      2
+  duplicate groups LOST (0 left) 2
+  duplicate groups merged to 1 18
+  merges between DIFFERENT facts 5
+  single facts WRONGLY REMOVED 2
+  single facts kept            10
+
+contradictions (newer must win):
+  OK   old #5 removed=True (contradiction), new #6 kept=True
+  FAIL old #11 removed=False (-), new #12 kept=True
+  OK   old #22 removed=True (contradiction), new #23 kept=True
+
+errors (9):
+  LOST    group of #2: 2026-09-05 | preference | Prefers jobs in Sunnyvale. - every copy removed
+  WRONG   #39  2026-09-29 | skill | Has no Java experience.
+          removed because: contradiction (model said CONTRADICT, newer date wins) -> kept #33 2026-10-15 | skill | Has hands-on Kafka experience from DATA 260 Lab 2.
+  LOST    group of #44: 2026-09-08 | constraint | Only available for part-time work during the semester. - every copy removed
+  WRONG   #51  2026-09-04 | history | Applied to a data analyst internship at Company 3.
+          removed because: contradiction (model said CONTRADICT, newer date wins) -> kept #61 2026-10-26 | history | Asked for internships at fintech companies.
+  BAD MERGE #45 '2026-10-06 | constraint | Can only work part-time while classes are in session.'
+            treated as contradiction of #49 '2026-10-09 | constraint | Has class on Tuesday evenings and cannot attend events then.'
+  BAD MERGE #51 '2026-09-04 | history | Applied to a data analyst internship at Company 3.'
+            treated as contradiction of #61 '2026-10-26 | history | Asked for internships at fintech companies.'
+  BAD MERGE #5 '2026-09-03 | preference | Prefers remote jobs only.'
+            treated as contradiction of #2 '2026-09-05 | preference | Prefers jobs in Sunnyvale.'
+  BAD MERGE #4 '2026-09-20 | preference | Likes Sunnyvale as a work location.'
+            treated as contradiction of #6 '2026-10-20 | preference | Now wants on-site jobs; no longer interested in remote work.'
+  BAD MERGE #39 '2026-09-29 | skill | Has no Java experience.'
+            treated as contradiction of #33 '2026-10-15 | skill | Has hands-on Kafka experience from DATA 260 Lab 2.'
+
+not merged (0):
+  none
+
+removal reasons:
+  near-identical text (code, ratio 1.00)                  3
+  duplicate meaning (model said SAME, code kept newest)   21
+  contradiction (model said CONTRADICT, newer date wins)  6
+
+model answers per candidate pair (v2 worker):
+  [constraint] #40  vs #41  -> SAME
+  [constraint] #42  vs #43  -> SAME
+  [constraint] #44  vs #45  -> SAME
+  [constraint] #46  vs #47  -> SAME
+  [constraint] #48  vs #49  -> SAME
+  [constraint] #45  vs #49  -> CONTRADICT
+  [goal      ] #15  vs #16  -> SAME
+  [goal      ] #18  vs #19  -> SAME
+  [goal      ] #20  vs #21  -> SAME
+  [goal      ] #16  vs #17  -> SAME
+  [goal      ] #22  vs #23  -> CONTRADICT
+  [goal      ] #25  vs #26  -> DIFFERENT
+  [goal      ] #17  vs #19  -> DIFFERENT
+  [history   ] #51  vs #61  -> CONTRADICT
+  [history   ] #52  vs #53  -> SAME
+  [history   ] #53  vs #62  -> DIFFERENT
+  [history   ] #53  vs #60  -> DIFFERENT
+  [history   ] #54  vs #61  -> DIFFERENT
+  [history   ] #54  vs #62  -> DIFFERENT
+  [history   ] #55  vs #56  -> SAME
+  [history   ] #57  vs #58  -> SAME
+  [history   ] #58  vs #61  -> DIFFERENT
+  [history   ] #54  vs #60  -> DIFFERENT
+  [history   ] #61  vs #62  -> DIFFERENT
+  [preference] #1   vs #10  -> DIFFERENT
+  [preference] #1   vs #5   -> DIFFERENT
+  [preference] #1   vs #2   -> DIFFERENT
+  [preference] #2   vs #5   -> CONTRADICT
+  [preference] #2   vs #3   -> SAME
+  [preference] #7   vs #11  -> DIFFERENT
+  [preference] #11  vs #12  -> DIFFERENT
+  [preference] #9   vs #11  -> DIFFERENT
+  [preference] #10  vs #11  -> DIFFERENT
+  [preference] #3   vs #4   -> SAME
+  [preference] #13  vs #14  -> SAME
+  [preference] #4   vs #6   -> CONTRADICT
+  [preference] #9   vs #10  -> SAME
+  [preference] #6   vs #11  -> DIFFERENT
+  [preference] #7   vs #12  -> DIFFERENT
+  [skill     ] #27  vs #30  -> DIFFERENT
+  [skill     ] #27  vs #28  -> SAME
+  [skill     ] #30  vs #36  -> DIFFERENT
+  [skill     ] #30  vs #31  -> SAME
+  [skill     ] #32  vs #33  -> SAME
+  [skill     ] #28  vs #29  -> SAME
+  [skill     ] #37  vs #38  -> SAME
+  [skill     ] #33  vs #39  -> CONTRADICT
+  [skill     ] #33  vs #38  -> DIFFERENT

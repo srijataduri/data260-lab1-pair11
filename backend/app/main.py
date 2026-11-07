@@ -20,6 +20,16 @@ app = FastAPI(
 )
 
 
+@app.on_event("startup")
+def _mongo_setup() -> None:
+    """Lab 2: create indexes (incl. TTL for sessions/conversations) and seed assistant rules."""
+    from .assistant.memory import ensure_rules
+    from .mongo import ensure_indexes
+
+    ensure_indexes()
+    ensure_rules()
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[

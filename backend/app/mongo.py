@@ -87,6 +87,13 @@ def ensure_indexes() -> None:
     db.sessions.create_index("session_id", unique=True)
     db.sessions.create_index("expires_at", expireAfterSeconds=0)
 
+    # Part 3 memory: rules, learned memory, conversations
+    db.assistant_rules.create_index("id", unique=True)
+    db.student_memory.create_index([("student_id", ASCENDING), ("date", ASCENDING)])
+    db.conversations.create_index("conversation_id", unique=True)
+    db.conversations.create_index("student_id")
+    db.conversations.create_index("expires_at", expireAfterSeconds=0)   # idle conversations expire
+
     # Activity log: newest first per user
     db.activity_logs.create_index([("actor_id", ASCENDING), ("ts", ASCENDING)])
 

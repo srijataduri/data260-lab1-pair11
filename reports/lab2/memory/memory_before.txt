@@ -1,0 +1,64 @@
+Xu Wang | DATA 260 Lab 2 | memory BEFORE consolidation (student 1)
+entries: 62
+ 15. 2026-09-01 | goal | Wants a summer 2027 internship.
+  1. 2026-09-02 | preference | Prefers internships over full-time roles.
+ 27. 2026-09-02 | skill | Knows Python well.
+  5. 2026-09-03 | preference | Prefers remote jobs only.
+ 40. 2026-09-03 | constraint | Needs a minimum salary of $5,000 per month.
+ 18. 2026-09-04 | goal | Wants to become a machine learning engineer.
+ 51. 2026-09-04 | history | Applied to a data analyst internship at Company 3.
+  2. 2026-09-05 | preference | Prefers jobs in Sunnyvale.
+ 42. 2026-09-05 | constraint | Cannot relocate outside the Bay Area.
+ 20. 2026-09-06 | goal | Wants to attend at least two career fairs this semester.
+ 30. 2026-09-07 | skill | Knows SQL.
+  7. 2026-09-08 | preference | Prefers mid-size companies (100-1000 employees).
+ 44. 2026-09-08 | constraint | Only available for part-time work during the semester.
+ 16. 2026-09-09 | goal | Looking for a summer 2027 internship.
+ 11. 2026-09-10 | preference | Not interested in finance companies.
+ 22. 2026-09-11 | goal | Expects to graduate in May 2027.
+  3. 2026-09-12 | preference | Prefers jobs located in Sunnyvale.
+ 46. 2026-09-12 | constraint | Does not have a car; needs jobs near Caltrain.
+ 32. 2026-09-13 | skill | Learning Kafka in DATA 260.
+ 13. 2026-09-14 | preference | Prefers events in the evening.
+ 28. 2026-09-15 | skill | Strong in Python.
+ 48. 2026-09-15 | constraint | Busy on Tuesday evenings (class).
+ 24. 2026-09-16 | goal | Wants to improve resume before applying.
+ 34. 2026-09-17 | skill | Has used Docker.
+  8. 2026-09-18 | preference | Interested in data science roles.
+ 52. 2026-09-18 | history | Searched for data science internships in Sunnyvale.
+ 36. 2026-09-19 | skill | Knows React basics.
+  4. 2026-09-20 | preference | Likes Sunnyvale as a work location.
+ 53. 2026-09-20 | history | Searched again for Sunnyvale data science internships.
+ 17. 2026-09-21 | goal | Goal: land a summer internship in 2027.
+ 31. 2026-09-22 | skill | Comfortable writing SQL queries.
+ 43. 2026-09-23 | constraint | Must stay in the Bay Area; will not relocate.
+ 37. 2026-09-24 | skill | Familiar with pandas and scikit-learn.
+ 54. 2026-09-24 | history | Saved an ML engineer internship posting.
+  9. 2026-09-25 | preference | Interested in data science positions.
+ 41. 2026-09-26 | constraint | Minimum acceptable salary is $5,000/month.
+ 26. 2026-09-27 | goal | Wants to network with alumni at Apple.
+ 47. 2026-09-28 | constraint | No car, so prefers jobs reachable by Caltrain.
+ 39. 2026-09-29 | skill | Has no Java experience.
+ 19. 2026-09-30 | goal | Long-term goal is to work as a machine learning engineer.
+ 29. 2026-10-01 | skill | Python is the strongest programming skill.
+ 10. 2026-10-02 | preference | Interested in data science roles.
+ 35. 2026-10-03 | skill | Has used Docker.
+ 55. 2026-10-04 | history | Registered for the Fall career fair.
+ 14. 2026-10-05 | preference | Prefers evening events after 5 pm.
+ 45. 2026-10-06 | constraint | Can only work part-time while classes are in session.
+ 56. 2026-10-07 | history | Signed up for the Fall career fair.
+ 21. 2026-10-08 | goal | Plans to attend two or more career fairs this semester.
+ 49. 2026-10-09 | constraint | Has class on Tuesday evenings and cannot attend events then.
+ 38. 2026-10-10 | skill | Uses pandas and scikit-learn for data analysis.
+ 57. 2026-10-11 | history | Asked about resume workshops.
+ 25. 2026-10-12 | goal | Wants to improve resume before applying.
+ 58. 2026-10-13 | history | Asked whether there are resume workshops this month.
+ 50. 2026-10-14 | constraint | Available to start internships from June 2027.
+ 33. 2026-10-15 | skill | Has hands-on Kafka experience from DATA 260 Lab 2.
+ 59. 2026-10-18 | history | Withdrew an application to a backend role.
+  6. 2026-10-20 | preference | Now wants on-site jobs; no longer interested in remote work.
+ 60. 2026-10-22 | history | Saved two data science events.
+ 12. 2026-10-25 | preference | Now open to fintech companies.
+ 61. 2026-10-26 | history | Asked for internships at fintech companies.
+ 23. 2026-10-28 | goal | Graduation moved to December 2027.
+ 62. 2026-10-30 | history | Searched for on-site internships in Sunnyvale.
