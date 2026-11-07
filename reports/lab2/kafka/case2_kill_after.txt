@@ -1,0 +1,4 @@
+Xu Wang | DATA 260 Lab 2 | Kafka failure case 2: after restart
+event_id=e1bd5195-f76d-487f-a6bb-0e0e6b2d7d51
+notifications=1 processed_events=1  (expected 1 and 1)
+RESULT: PASS - event was reprocessed after restart, not lost, and not duplicated

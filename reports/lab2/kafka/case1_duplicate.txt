@@ -1,0 +1,5 @@
+Xu Wang | DATA 260 Lab 2 | Kafka failure case 1: duplicate event
+publishing the SAME event twice: topic=p11.application.created key=1 event_id=ce103384-2611-445b-aa5f-34b143c8c308
+notifications with this event_id : 1  (expected 1)
+processed_events with this id   : 1  (expected 1)
+RESULT: PASS - no duplicate in the database

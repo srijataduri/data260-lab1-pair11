@@ -1,0 +1,8 @@
+Xu Wang | DATA 260 Lab 2 | Kafka failure case 3: poison message + DLQ
+1) not JSON at all          -> expected: straight to p11.dlq, no retries
+2) application 999999       -> expected: 3 attempts, then p11.dlq  (event_id=3d1d673c)
+3) a normal event after them -> expected: processed OK          (event_id=22c4fd59)
+normal event after the poison: notifications=1 processed_events=1
+RESULT: PASS - pipeline continued after the poison messages
+check the DLQ with:
+  docker exec p11-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic p11.dlq --from-beginning --timeout-ms 5000
