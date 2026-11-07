@@ -250,3 +250,33 @@ tool call and arguments rather than the model's description of them. The
 composer is disabled while a confirmation is pending - allowing a new
 question would leave an unanswered write on the server for the next turn to
 resolve silently.
+
+# ---------------------------------------------------------------------------
+# Lab 2
+# ---------------------------------------------------------------------------
+
+## 2026-11-07 (Xu)
+- Kafka failure case 1 (duplicate event): published the same envelope
+  (same event_id, key=1) twice to p11.application.created. The worker
+  processed the first copy (OK) and skipped the second (DUPLICATE skipped)
+  because processed_events has a unique _id = event_id. MongoDB had exactly
+  1 notification and 1 processed_events row for that event_id.
+
+## 2026-11-07 (Xu)
+- Kafka failure case 2 (worker killed): started the application worker with
+  WORKER_SLOW_SECONDS=20, published one event, and killed the worker with
+  Ctrl+\ during the sleep, before the database write. kafka-consumer-groups
+  showed LAG 1: the offset was not committed, because auto-commit is off and
+  we commit only after the DB write. After restart the same event_id was
+  delivered again and processed; LAG went to 0 and MongoDB had 1 notification.
+  The event was reprocessed, not lost, and the idempotent writes prevented a
+  duplicate. My first attempt failed because my test script never actually
+  sent the message (the send() call was missing); I fixed the script.
+
+## 2026-11-07 (Xu)
+- Kafka failure case 3 (poison message): published invalid JSON, then an
+  event for application 999999 (does not exist), then a normal event. The
+  invalid JSON went straight to p11.dlq (attempts 0). The 999999 event was
+  retried 3 times with 0.5 s / 1 s backoff and then sent to p11.dlq
+  (attempts 3, LookupError). The normal event after them was processed OK,
+  so the pipeline continued after the failed messages were isolated.

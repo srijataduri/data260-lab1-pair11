@@ -1,0 +1,94 @@
+# Kafka workers (Lab 2, Part 2). One image (p11-worker), one Deployment per
+# worker, each with its own start command. No Service: workers only consume
+# from Kafka and write to MongoDB, nothing calls them.
+#
+# Needs (created by Srija's manifests / kubectl):
+#   ConfigMap p11-config        KAFKA_BOOTSTRAP_SERVERS, KAFKA_TOPIC_PREFIX, MONGO_DB
+#   Secret    p11-mongo-secret  MONGO_URI
+# Image: replace p11-worker:latest with the ECR URI when deploying to EKS.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: p11-application-worker
+  namespace: p11-handshake
+  labels: { app: p11-application-worker, tier: worker }
+spec:
+  # 3 partitions per application topic -> up to 3 replicas share the load
+  replicas: 1
+  selector:
+    matchLabels: { app: p11-application-worker }
+  template:
+    metadata:
+      labels: { app: p11-application-worker, tier: worker }
+    spec:
+      containers:
+        - name: worker
+          image: p11-worker:latest
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "backend.workers.application_worker"]
+          envFrom:
+            - configMapRef: { name: p11-config }
+          env:
+            - name: MONGO_URI
+              valueFrom: { secretKeyRef: { name: p11-mongo-secret, key: MONGO_URI } }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 250m, memory: 256Mi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: p11-event-worker
+  namespace: p11-handshake
+  labels: { app: p11-event-worker, tier: worker }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: p11-event-worker }
+  template:
+    metadata:
+      labels: { app: p11-event-worker, tier: worker }
+    spec:
+      containers:
+        - name: worker
+          image: p11-worker:latest
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "backend.workers.event_worker"]
+          envFrom:
+            - configMapRef: { name: p11-config }
+          env:
+            - name: MONGO_URI
+              valueFrom: { secretKeyRef: { name: p11-mongo-secret, key: MONGO_URI } }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 250m, memory: 256Mi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: p11-job-worker
+  namespace: p11-handshake
+  labels: { app: p11-job-worker, tier: worker }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: p11-job-worker }
+  template:
+    metadata:
+      labels: { app: p11-job-worker, tier: worker }
+    spec:
+      containers:
+        - name: worker
+          image: p11-worker:latest
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "backend.workers.job_worker"]
+          envFrom:
+            - configMapRef: { name: p11-config }
+          env:
+            - name: MONGO_URI
+              valueFrom: { secretKeyRef: { name: p11-mongo-secret, key: MONGO_URI } }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 250m, memory: 256Mi }
+# p11-memory-worker is added with Part 3 (memory consolidation).

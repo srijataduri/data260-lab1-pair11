@@ -1,0 +1,89 @@
+# MongoDB for the p11 Handshake stack (Lab 2, Part 3).
+# The Secret p11-mongo-secret is NOT in this file. Create it once with kubectl
+# (see the comment at the bottom) so no password is ever committed.
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: p11-mongo
+  namespace: p11-handshake
+  labels:
+    app: p11-mongo
+spec:
+  clusterIP: None            # headless: DNS name p11-mongo points straight at the pod
+  selector:
+    app: p11-mongo
+  ports:
+    - name: mongo
+      port: 27017
+      targetPort: 27017
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: p11-mongo
+  namespace: p11-handshake
+  labels:
+    app: p11-mongo
+spec:
+  serviceName: p11-mongo
+  replicas: 1
+  selector:
+    matchLabels:
+      app: p11-mongo
+  template:
+    metadata:
+      labels:
+        app: p11-mongo
+    spec:
+      containers:
+        - name: mongo
+          image: mongo:7.0
+          ports:
+            - containerPort: 27017
+          env:
+            - name: MONGO_INITDB_ROOT_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: p11-mongo-secret
+                  key: MONGO_ROOT_USER
+            - name: MONGO_INITDB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: p11-mongo-secret
+                  key: MONGO_ROOT_PASSWORD
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          readinessProbe:
+            exec:
+              command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 2Gi
+
+# Create the Secret once per cluster (values are examples, pick your own password):
+#
+# kubectl -n p11-handshake create secret generic p11-mongo-secret \
+#   --from-literal=MONGO_ROOT_USER=p11admin \
+#   --from-literal=MONGO_ROOT_PASSWORD='<your-password>' \
+#   --from-literal=MONGO_URI='mongodb://p11admin:<your-password>@p11-mongo:27017/p11_handshake?authSource=admin'
