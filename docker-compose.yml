@@ -1,0 +1,222 @@
+include:
+  - docker-compose.infra.yml
+
+services:
+  p11-student:
+    build:
+      context: .
+      dockerfile: services/student/Dockerfile
+    image: p11-student:lab2-compose
+    container_name: p11-student
+    ports:
+      - "9111:9111"
+    environment:
+      SERVICE: student
+      PORT: 9111
+      MONGO_URI: mongodb://p11-mongo:27017/p11_handshake
+      MONGO_DB: p11_handshake
+      KAFKA_BOOTSTRAP_SERVERS: p11-kafka:9092
+      KAFKA_TOPIC_PREFIX: p11.
+    depends_on:
+      p11-mongo:
+        condition: service_healthy
+      p11-kafka-init:
+        condition: service_completed_successfully
+
+  p11-company:
+    build:
+      context: .
+      dockerfile: services/company/Dockerfile
+    image: p11-company:lab2-compose
+    container_name: p11-company
+    ports:
+      - "9112:9112"
+    environment:
+      SERVICE: company
+      PORT: 9112
+      MONGO_URI: mongodb://p11-mongo:27017/p11_handshake
+      MONGO_DB: p11_handshake
+      KAFKA_BOOTSTRAP_SERVERS: p11-kafka:9092
+      KAFKA_TOPIC_PREFIX: p11.
+    depends_on:
+      p11-mongo:
+        condition: service_healthy
+      p11-kafka-init:
+        condition: service_completed_successfully
+
+  p11-job:
+    build:
+      context: .
+      dockerfile: services/job/Dockerfile
+    image: p11-job:lab2-compose
+    container_name: p11-job
+    ports:
+      - "9113:9113"
+    environment:
+      SERVICE: job
+      PORT: 9113
+      MONGO_URI: mongodb://p11-mongo:27017/p11_handshake
+      MONGO_DB: p11_handshake
+      KAFKA_BOOTSTRAP_SERVERS: p11-kafka:9092
+      KAFKA_TOPIC_PREFIX: p11.
+    depends_on:
+      p11-mongo:
+        condition: service_healthy
+      p11-kafka-init:
+        condition: service_completed_successfully
+
+  p11-application:
+    build:
+      context: .
+      dockerfile: services/application/Dockerfile
+    image: p11-application:lab2-compose
+    container_name: p11-application
+    ports:
+      - "9114:9114"
+    environment:
+      SERVICE: application
+      PORT: 9114
+      MONGO_URI: mongodb://p11-mongo:27017/p11_handshake
+      MONGO_DB: p11_handshake
+      KAFKA_BOOTSTRAP_SERVERS: p11-kafka:9092
+      KAFKA_TOPIC_PREFIX: p11.
+    depends_on:
+      p11-mongo:
+        condition: service_healthy
+      p11-kafka-init:
+        condition: service_completed_successfully
+
+  p11-event:
+    build:
+      context: .
+      dockerfile: services/event/Dockerfile
+    image: p11-event:lab2-compose
+    container_name: p11-event
+    ports:
+      - "9115:9115"
+    environment:
+      SERVICE: event
+      PORT: 9115
+      MONGO_URI: mongodb://p11-mongo:27017/p11_handshake
+      MONGO_DB: p11_handshake
+      KAFKA_BOOTSTRAP_SERVERS: p11-kafka:9092
+      KAFKA_TOPIC_PREFIX: p11.
+    depends_on:
+      p11-mongo:
+        condition: service_healthy
+      p11-kafka-init:
+        condition: service_completed_successfully
+
+  p11-assistant:
+    build:
+      context: .
+      dockerfile: services/assistant/Dockerfile
+    image: p11-assistant:lab2-compose
+    container_name: p11-assistant
+    ports:
+      - "9116:9116"
+    environment:
+      SERVICE: assistant
+      PORT: 9116
+      MONGO_URI: mongodb://p11-mongo:27017/p11_handshake
+      MONGO_DB: p11_handshake
+      KAFKA_BOOTSTRAP_SERVERS: p11-kafka:9092
+      KAFKA_TOPIC_PREFIX: p11.
+      STUDENT_SERVICE_URL: http://p11-student:9111
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+    depends_on:
+      p11-mongo:
+        condition: service_healthy
+      p11-kafka-init:
+        condition: service_completed_successfully
+
+  p11-worker-application:
+    build:
+      context: .
+      dockerfile: backend/workers/Dockerfile
+    image: p11-worker:lab2-compose
+    container_name: p11-worker-application
+    command: ["python", "-m", "backend.workers.application_worker"]
+    environment:
+      MONGO_URI: mongodb://p11-mongo:27017/p11_handshake
+      MONGO_DB: p11_handshake
+      KAFKA_BOOTSTRAP_SERVERS: p11-kafka:9092
+      KAFKA_TOPIC_PREFIX: p11.
+    depends_on:
+      p11-mongo:
+        condition: service_healthy
+      p11-kafka-init:
+        condition: service_completed_successfully
+
+  p11-worker-event:
+    build:
+      context: .
+      dockerfile: backend/workers/Dockerfile
+    image: p11-worker:lab2-compose
+    container_name: p11-worker-event
+    command: ["python", "-m", "backend.workers.event_worker"]
+    environment:
+      MONGO_URI: mongodb://p11-mongo:27017/p11_handshake
+      MONGO_DB: p11_handshake
+      KAFKA_BOOTSTRAP_SERVERS: p11-kafka:9092
+      KAFKA_TOPIC_PREFIX: p11.
+    depends_on:
+      p11-mongo:
+        condition: service_healthy
+      p11-kafka-init:
+        condition: service_completed_successfully
+
+  p11-worker-job:
+    build:
+      context: .
+      dockerfile: backend/workers/Dockerfile
+    image: p11-worker:lab2-compose
+    container_name: p11-worker-job
+    command: ["python", "-m", "backend.workers.job_worker"]
+    environment:
+      MONGO_URI: mongodb://p11-mongo:27017/p11_handshake
+      MONGO_DB: p11_handshake
+      KAFKA_BOOTSTRAP_SERVERS: p11-kafka:9092
+      KAFKA_TOPIC_PREFIX: p11.
+    depends_on:
+      p11-mongo:
+        condition: service_healthy
+      p11-kafka-init:
+        condition: service_completed_successfully
+
+  p11-worker-memory:
+    build:
+      context: .
+      dockerfile: backend/workers/Dockerfile
+    image: p11-worker:lab2-compose
+    container_name: p11-worker-memory
+    command: ["python", "-m", "backend.workers.memory_worker"]
+    environment:
+      MONGO_URI: mongodb://p11-mongo:27017/p11_handshake
+      MONGO_DB: p11_handshake
+      KAFKA_BOOTSTRAP_SERVERS: p11-kafka:9092
+      KAFKA_TOPIC_PREFIX: p11.
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+    depends_on:
+      p11-mongo:
+        condition: service_healthy
+      p11-kafka-init:
+        condition: service_completed_successfully
+
+  p11-frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    image: p11-frontend:lab2-compose
+    container_name: p11-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - p11-student
+      - p11-company
+      - p11-job
+      - p11-application
+      - p11-event
+      - p11-assistant
