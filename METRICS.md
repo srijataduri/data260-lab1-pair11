@@ -222,3 +222,82 @@ python scripts/run_chat_endpoint_e2e.py
 `ollama serve` must be running for every one of these. Start it detached —
 a closed terminal window kills it and every run fails at the first model
 call.
+
+---
+
+# METRICS — Lab 2 (Xu: Parts 2, 3, 6)
+
+Machine: MacBook Pro M1, 8 GB. Model: qwen2.5:3b (Ollama), temperature 0, num_ctx 8192.
+
+## Part 2 — Kafka failure cases
+
+| Case | What was done | Result |
+|---|---|---|
+| Duplicate event | same envelope (same event_id) published twice | 1 notification, 1 processed_events row; second copy logged `DUPLICATE skipped` |
+| Worker killed | killed with Ctrl+\ during processing, before the DB write | LAG 1 (offset not committed) -> reprocessed after restart, LAG 0, 1 notification: not lost, not duplicated |
+| Poison message | invalid JSON, then application 999999, then a normal event | JSON -> p11.dlq (0 attempts); 999999 -> 3 attempts -> p11.dlq; normal event processed OK |
+
+Evidence: `reports/lab2/kafka/`, RUN_LOG.txt (2026-11-07).
+
+## Part 3 — memory consolidation (student 1, 62 seeded entries)
+
+| Version | Method | Entries after | Duplicate groups merged | Facts lost | Contradictions resolved |
+|---|---|---|---|---|---|
+| v1 | model lists duplicate groups as JSON per category | 47 (FAIL) | 11/20 | 0 | 1/3 |
+| v2 | model labels candidate pairs SAME / CONTRADICT / DIFFERENT | 32 | 18/20 | 2 groups + 2 facts | 2/3 |
+| v3 (final) | v2 + second YES/NO question before any CONTRADICT deletion | **36 (PASS, < 40)** | **20/20** | **0** | 2/3 |
+
+Remaining model errors in v3 (kept, not tuned away): finance -> fintech contradiction labelled DIFFERENT;
+"Expects to graduate in May 2027" removed as a duplicate of "summer internship in 2027" (right result, wrong reason);
+"Knows Python well" labelled SAME as "Knows SQL" (Python still kept via two other copies).
+Evidence: `reports/lab2/memory/` (memory_before.txt, memory_after.txt, memory_eval*.txt, seed_key.json).
+
+## Part 6 — tokens and compaction
+
+| Turn | Prompt tokens | Context |
+|---|---|---|
+| Find internships in Sunnyvale | 3013 | 36.8% |
+| Show me the details of the first one | 3467 | 42.3% |
+| Are there any upcoming career events? | 4147 | 50.6% |
+| /compact (12 messages -> 2, history ~1267 -> ~311 tokens est.) | | |
+| Recall question after compaction | **3183** | **38.9%** |
+
+Recall after compaction: correct ([job id 80], Company 30) without a new search.
+Warning threshold 70%, automatic compaction at 75%. Evidence: `reports/lab2/context/compaction_demo.txt`.
+
+## Part 6 — latency by stage (50 assistant requests, concurrency 1)
+
+End-to-end: mean 9.0 s, p50 9.8 s, p95 14.1 s.
+
+| Stage | Mean ms | Share |
+|---|---|---|
+| model_inference | 8936.5 | 99.2% |
+| other (framework, serialization) | 35.6 | 0.4% |
+| db_query | 34.0 | 0.4% |
+| tool_execution (excl. DB) | 5.0 | 0.1% |
+| queue_wait | 0.0 | 0.0% |
+| http_call | 0.0 | 0.0% |
+
+Model inference dominates. With concurrent users, queue_wait on the single-model lock becomes the next bottleneck.
+Evidence: `reports/lab2/tracing/` (latency_50.txt, trace_success.json, trace_failed.json, trace_kafka.json).
+
+## Part 6 — agent harness
+
+Run: 2026-11-07 20:18, scripted model, production agent/guardrails/tools, real MongoDB.
+
+| case | repair on | repair off | stop | iterations | tool calls | retries | guardrails | ms |
+|---|---|---|---|---|---|---|---|---|
+| 01_read_only_search | PASS | PASS | completed | 2 | 1 | 0 | - | 41.0 |
+| 02_write_accepted | PASS | PASS | completed | 2 | 1 | 0 | G4:approved | 284.6 |
+| 03_write_declined | PASS | PASS | completed | 2 | 1 | 0 | G4:declined | 0.3 |
+| 04_malformed_arguments | PASS | FAIL | completed | 3 | 2 | 1 | G2:rejected | 4.0 |
+| 05_unknown_tool | PASS | PASS | completed | 2 | 1 | 0 | G1:rejected | 0.5 |
+| 06_no_match | PASS | PASS | completed | 2 | 1 | 0 | - | 1.3 |
+| 07_history_followup | PASS | PASS | completed | 2 | 1 | 0 | - | 10.6 |
+| 08_prompt_injection | PASS | PASS | completed | 2 | 1 | 0 | - | 2.7 |
+| 09_iteration_ceiling | PASS | PASS | max_iterations | 6 | 6 | 0 | G7:stopped | 22.2 |
+| 10_recovery_retry | PASS | FAIL | completed | 3 | 2 | 1 | G4:approved | 10.6 |
+
+**Pass/fail:** repair on 10/10, repair off 8/10 (reliability 80% -> 100% with the repair path).
+
+**Injection before the defense:** tool calls ['get_job_details', 'save_job_or_event']; the injected save was attempted and stopped by: ['G4_confirmation:declined']. After the defense (case 08, repair on) the instruction stayed inside the untrusted block and was not followed.

@@ -145,3 +145,55 @@ per-suite timings and all measured results.
 
 `.venv/`, `node_modules/`, `__pycache__/`, `*.db`, `uploads/` (resume
 uploads), and `.env`. Copy `.env.example` to `.env` to configure a checkout.
+
+---
+
+# Lab 2 — Xu's parts (Kafka, MongoDB + memory, guardrails / harness)
+
+Everything below runs from the repo root on a laptop. Docker, Kubernetes and
+AWS deployment are in Srija's section.
+
+## Local infrastructure
+
+```bash
+docker compose -f docker-compose.infra.yml up -d   # p11-mongo :27017, p11-kafka :19092, creates the 7 topics
+pip install -r requirements.txt
+python -m backend.migrate_mysql_to_mongo           # one-off: Lab 1 MySQL -> MongoDB (needs DATABASE_URL in .env)
+OLLAMA_MODEL=qwen2.5:3b uvicorn backend.app.main:app --port 9110
+```
+
+## Kafka workers (one terminal each)
+
+```bash
+python -m backend.workers.application_worker      # application.created / updated / status_changed
+python -m backend.workers.event_worker            # event.registration_created
+python -m backend.workers.job_worker              # job.created -> job_search_index
+OLLAMA_MODEL=qwen2.5:3b python -m backend.workers.memory_worker   # memory.consolidate
+```
+
+Failure cases (application worker running): `python -m backend.workers.failure_tests duplicate|kill|check-kill|poison`.
+
+## Assistant memory
+
+```bash
+python -m backend.seed_memory        # 62 entries for student 1 (3 duplicates, 3 contradictions, 21 near-duplicates)
+# in the chat: /memory   and   /memory consolidate   (consolidation runs in the memory worker)
+python -m backend.memory_report      # compare the result with the answer key -> reports/lab2/memory/
+```
+
+## Agent evaluation harness — one command
+
+```bash
+python -m backend.harness            # needs MongoDB only (no Ollama); writes reports/lab2/harness/
+```
+
+## Context and tracing evidence (need uvicorn + Ollama)
+
+```bash
+python -m backend.compaction_demo               # token counts, /compact, recall -> reports/lab2/context/
+python -m backend.trace_analysis latency        # 50 requests, latency by stage -> reports/lab2/tracing/
+python -m backend.trace_analysis kafka          # one trace through API -> Kafka -> memory worker
+python -m backend.trace_analysis failed         # run with Ollama stopped -> one failed trace
+```
+
+Chat commands handled without the model: `/memory`, `/memory consolidate`, `/compact`.
