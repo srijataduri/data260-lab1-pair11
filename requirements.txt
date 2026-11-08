@@ -10,3 +10,4 @@ python-jose[cryptography]
 httpx
 pymongo>=4.6,<5
 confluent-kafka>=2.4,<3
+jsonschema>=4.20,<5

@@ -47,6 +47,11 @@ class ModelResponse:
     content: str = ""
     tool_calls: list[ToolCall] = field(default_factory=list)
     raw: dict[str, Any] = field(default_factory=dict)
+    # Lab 2, Part 6: token tracking, from Ollama's prompt_eval_count / eval_count
+    usage: dict[str, Any] = field(default_factory=dict)
+
+
+NUM_CTX = 8192      # context window we ask Ollama for (see "num_ctx" below)
 
 
 class ModelClient:
@@ -90,7 +95,7 @@ class OllamaClient(ModelClient):
                 # appends a tool result per call, so a two-step turn
                 # passes Ollama's 4096 default and llama.cpp starts
                 # re-processing the prompt on every iteration.
-                "num_ctx": 8192,
+                "num_ctx": NUM_CTX,
             },
         }
         if tools:
@@ -124,4 +129,9 @@ class OllamaClient(ModelClient):
                 ToolCall(name=function.get("name", ""), arguments=arguments or {})
             )
 
-        return ModelResponse(content=content, tool_calls=calls, raw=body)
+        usage = {
+            "prompt_tokens": body.get("prompt_eval_count", 0),
+            "completion_tokens": body.get("eval_count", 0),
+            "model_ms": round(body.get("total_duration", 0) / 1e6, 1),
+        }
+        return ModelResponse(content=content, tool_calls=calls, raw=body, usage=usage)

@@ -37,7 +37,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 
-from ..assistant import confirm, memory, prompts
+from ..assistant import confirm, context, memory, prompts
 from ..assistant.agent import run_assistant
 from ..assistant.model_client import OllamaClient
 from ..mongo import get_mongo
@@ -115,6 +115,8 @@ class ChatResponse(BaseModel):
     conversation_id: str
     tool_call_count: int
     pending_confirmation: PendingConfirmation | None = None
+    # Lab 2, Part 6: token tracking for the UI (context %, warning above 70%)
+    tokens: dict[str, Any] | None = None
 
 
 def _question_for(tool: str, arguments: dict[str, Any]) -> str:
@@ -149,6 +151,9 @@ def chat(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                     detail="message must not be empty",
                 )
+
+            if message.lower() == "/compact":
+                return _compact_now(session, conversation_id, reason="command")
 
             # /memory commands are answered by code, never by the model
             command_reply = memory.handle_memory_command(message, student_id)
@@ -220,12 +225,49 @@ def chat(
                 ),
             )
 
-        _save_conversation(session, messages=result.conversation[-MAX_TURNS:], pending=None)
+        tokens = context.stats(result.model_calls, session.get("tokens_used_total", 0))
+        _save_conversation(
+            session, messages=result.conversation[-MAX_TURNS:], pending=None,
+            tokens_used_total=tokens["tokens_used_total"], last_tokens=tokens,
+        )
+        session["messages"] = result.conversation[-MAX_TURNS:]
+        session["last_tokens"] = tokens
+
+        answer = result.answer
+        if tokens["context_percent"] >= context.COMPACT_AT * 100:
+            compacted = _compact_now(session, conversation_id, reason="auto")
+            answer += f"\n\n({compacted.answer})"
+            tokens = compacted.tokens
         return ChatResponse(
-            answer=result.answer,
+            answer=answer,
             conversation_id=conversation_id,
             tool_call_count=result.tool_call_count,
+            tokens=tokens,
         )
+
+
+def _compact_now(session: dict, conversation_id: str, reason: str) -> ChatResponse:
+    """Summarise the stored history and replace it (/compact or automatic)."""
+    messages = session.get("messages") or []
+    if len(messages) < 2:
+        return ChatResponse(answer="Nothing to compact yet.", conversation_id=conversation_id,
+                            tool_call_count=0, tokens=session.get("last_tokens"))
+    before = (session.get("last_tokens") or {}).get("prompt_tokens", 0)
+    new_messages, record = context.compact(messages, OllamaClient(timeout=120), before)
+    record["reason"] = reason
+    get_mongo().conversations.update_one(
+        {"conversation_id": conversation_id},
+        {"$set": {"messages": new_messages}, "$push": {"compactions": record}},
+    )
+    tokens = dict(session.get("last_tokens") or {})
+    tokens.update({"warning": False, "warning_text": None, "compacted": True})
+    return ChatResponse(
+        answer=(f"Compacted the conversation ({reason}): {record['messages_before']} messages -> "
+                f"{record['messages_after']}, history about {record['history_tokens_before_est']} -> "
+                f"{record['history_tokens_after_est']} tokens (estimated). "
+                f"The last request used {before} prompt tokens; the next reply will show the new size."),
+        conversation_id=conversation_id, tool_call_count=0, tokens=tokens,
+    )
 
 
 @router.get("/chat/{conversation_id}")
@@ -237,7 +279,8 @@ def get_chat(conversation_id: str, student: dict = Depends(get_current_student))
         for m in doc["messages"]
         if m.get("role") in {"user", "assistant"} and m.get("content")
     ]
-    return {"conversation_id": conversation_id, "messages": visible}
+    return {"conversation_id": conversation_id, "messages": visible,
+            "tokens": doc.get("last_tokens"), "compactions": len(doc.get("compactions", []))}
 
 
 @router.delete("/chat/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)

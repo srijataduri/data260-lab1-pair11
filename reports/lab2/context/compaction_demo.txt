@@ -1,0 +1,48 @@
+Xu Wang | DATA 260 Lab 2 | token tracking, compaction and recall
+
+>> Find internships in Sunnyvale
+   Here are some internships in Sunnyvale:
+   
+   - [job id 80] Product Analytics Associate - Internship 80 | Company 30 | Sunnyvale | Internship | $75,000 | deadline 2026-11-18
+   
+   Would you like more information on this internship or do you have any other preferences?
+   tokens: prompt=3013 completion=105 total=5805 context=36.8% of 8192
+
+>> Show me the details of the first one
+   Here are the details for the internship:
+   
+   - **Title:** Product Analytics Associate - Internship 80
+   - **Company:** Company 30
+   - **Location:** Sunnyvale
+   - **Category:** Internship
+   - **Salary:** $75,000
+   - **Required Skills:** Python, Machine Learning
+   - **Job Description:** Work as a product analytics associate and contribute to useful business insights.
+   - **Company Description:** Technology company 30
+   - **Other Current Postings:** 
+     - [job id 180] Marketing Data Analyst - Internship 180 | Company 30 | Sunnyvale | Internship | $85,000 | deadline 2026-11-13
+     - [job id 130] Software Engineering Intern - Part Time 130 | Company 30 | Sunnyvale | Internship | $65,000 | deadline 2026-11-13
+     - [job id 30] Data Visualization Analyst - Part Time 30 | Company 30 | Sunnyvale | Internship | $55,000 | deadline 2026-11-13
+   
+   Would you like to save this internship for later?
+   tokens: prompt=3467 completion=295 total=12673 context=42.3% of 8192
+
+>> Are there any upcoming career events?
+   Here are some upcoming career events:
+   
+   - [event id 97] Career Event 97 | Company 47 | 2026-11-08 10:00 AM | Santa Clara | eligibility: Open to Computer Science and Data Science students
+   - [event id 4] Career Event 4 | Company 4 | 2026-11-09 10:00 AM | Santa Clara | eligibility: Open to all students interested in technology careers
+   - [event id 38] Career Event 38 | Company 38 | 2026-11-09 10:00 AM | Sunnyvale | eligibility: Open to Data Analytics and Business Analytics students
+   - [event id 45] Career Event 45 | Company 45 | 2026-11-10 10:00 AM | Sunnyvale | eligibility: Open to Software Engineering and Information Systems students
+   - [event id 59] Career Event 59 | Company 9 | 2026-11-11 10:00 AM | Cupertino | eligibility: Open to Computer Science students
+   
+   Would you like to know more about any of these events?
+   tokens: prompt=4147 completion=301 total=20876 context=50.6% of 8192
+
+>> /compact
+   Compacted the conversation (command): 12 messages -> 2, history about 1267 -> 311 tokens (estimated). The last request used 4147 prompt tokens; the next reply will show the new size.
+   tokens: prompt=4147 completion=301 total=20876 context=50.6% of 8192
+
+>> Without searching again: what was the job id and company of the first internship you showed me?
+   The job id and company of the first internship you showed me are [job id 80] and Company 30, respectively.
+   tokens: prompt=3183 completion=46 total=27214 context=38.9% of 8192

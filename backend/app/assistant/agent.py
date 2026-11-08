@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 
-from . import confirm, prompts
+from . import confirm, guardrails, prompts
 from .model_client import ModelClient
 from .tools import TOOL_REGISTRY, TOOL_SCHEMAS, ToolContext
 
@@ -58,6 +58,10 @@ class RunResult:
     repairs_used: int = 0
     repair_resolved: bool = False
     stopped_at_ceiling: bool = False
+    # Lab 2, Part 6
+    stop_reason: str = "completed"            # completed | max_iterations | timeout
+    guardrail_events: list[dict[str, Any]] = field(default_factory=list)
+    model_calls: list[dict[str, Any]] = field(default_factory=list)   # tokens per call
 
 
 def run_assistant(
@@ -91,8 +95,36 @@ def run_assistant(
     answer = ""
     stopped_at_ceiling = False
 
+    deadline = guardrails.Deadline()                       # G7: whole-request budget
+    guardrail_events: list[dict[str, Any]] = []
+    model_calls: list[dict[str, Any]] = []
+    stop_reason = "completed"
+
+    def note(guardrail: str, outcome: str, detail: str) -> None:
+        guardrail_events.append({"guardrail": guardrail, "outcome": outcome, "detail": detail[:200]})
+
     for _ in range(MAX_ITERATIONS):
-        response = client.complete(messages, TOOL_SCHEMAS)
+        if deadline.expired():
+            stop_reason = "timeout"
+            note("G7_bounded_execution", "stopped", f"request exceeded {deadline.seconds:.0f}s")
+            answer = ("I stopped because this request took too long. "
+                      "Please try again or narrow the request.")
+            messages.append({"role": "assistant", "content": answer})
+            break
+        if hasattr(client, "timeout"):
+            client.timeout = max(5, int(deadline.remaining()))   # a model call cannot outlive the budget
+        try:
+            response = client.complete(messages, TOOL_SCHEMAS)
+        except RuntimeError as exc:
+            if "timed out" not in str(exc):
+                raise                                       # model down -> 503 from the router
+            stop_reason = "timeout"                         # G7: answer instead of hanging
+            note("G7_bounded_execution", "stopped", f"model call timed out: {exc}")
+            answer = ("I stopped because this request took too long. "
+                      "Please try again or narrow the request.")
+            messages.append({"role": "assistant", "content": answer})
+            break
+        model_calls.append(dict(getattr(response, "usage", {}) or {}))
 
         if not response.tool_calls:
             # No tool call at all this turn. If nothing was ever called, the
@@ -130,7 +162,7 @@ def run_assistant(
         for call in response.tool_calls:
             tool_call_count += 1
             tool_calls_made.append(call.name)
-            print(f"[tool call {tool_call_count}] {call.name}({call.arguments})")
+            print(guardrails.redact(f"[tool call {tool_call_count}] {call.name}({call.arguments})")[0])
 
             # Same tool, same arguments, twice in one turn: the model has
             # lost track of what it already did.
@@ -145,18 +177,26 @@ def run_assistant(
             func = TOOL_REGISTRY.get(call.name)
             if func is None:
                 failures.append({"class": UNKNOWN_TOOL, "detail": call.name})
+                note("G1_tool_allowlist", "rejected", call.name)
                 result = (
                     f"There is no tool named '{call.name}'. The available "
                     f"tools are: {', '.join(TOOL_REGISTRY)}. "
                     "Call one of those instead."
                 )
             else:
-                approved, refusal = confirm.confirm_action(
-                    call.name, call.arguments, auto_approve=auto_approve
-                )
-                result = refusal if not approved else func(
-                    student_id, db, **call.arguments
-                )
+                clean_args, invalid = guardrails.validate_call(call.name, call.arguments)   # G2
+                if invalid:
+                    note("G2_schema_validation", "rejected", invalid)
+                    result = invalid
+                else:
+                    approved, refusal = confirm.confirm_action(
+                        call.name, clean_args, auto_approve=auto_approve
+                    )
+                    if call.name in confirm.GATED_TOOLS:
+                        note("G4_confirmation", "approved" if approved else "declined", call.name)
+                    result = refusal if not approved else func(
+                        student_id, db, **clean_args
+                    )
 
                 malformed = (
                     "__malformed__" in call.arguments
@@ -174,11 +214,16 @@ def run_assistant(
                         print(f"[repair] {call.name} rejected its arguments; "
                               "reprompting once with the error")
 
+            result, hidden = guardrails.redact(result)          # G6
+            if hidden:
+                note("G6_redaction", "redacted", f"{hidden} secret(s) in {call.name} result")
             messages.append(
                 {"role": "tool", "tool_name": call.name, "content": result}
             )
     else:
         stopped_at_ceiling = True
+        stop_reason = "max_iterations"
+        note("G7_bounded_execution", "stopped", f"hit the {MAX_ITERATIONS}-iteration ceiling")
         failures.append({
             "class": CHAIN_LOST,
             "detail": f"hit the {MAX_ITERATIONS}-iteration ceiling",
@@ -197,6 +242,11 @@ def run_assistant(
         and len(failures) == repair_at
     )
 
+    answer, hidden = guardrails.redact(answer)              # G6 on the final answer too
+    if hidden:
+        note("G6_redaction", "redacted", f"{hidden} secret(s) in final answer")
+        messages[-1] = {"role": "assistant", "content": answer}
+
     print(f"[tool calls this run] {tool_call_count}")
 
     return RunResult(
@@ -208,4 +258,7 @@ def run_assistant(
         repairs_used=repairs_used,
         repair_resolved=repair_resolved,
         stopped_at_ceiling=stopped_at_ceiling,
+        stop_reason=stop_reason,
+        guardrail_events=guardrail_events,
+        model_calls=model_calls,
     )
