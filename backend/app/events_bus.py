@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from confluent_kafka import KafkaException, Producer
 
 from .config import settings
+from .tracing import current_id
 
 _producer: Producer | None = None
 
@@ -42,7 +43,7 @@ def make_envelope(event_type: str, key, payload: dict, trace_id: str | None = No
         "event_id": event_id or str(uuid.uuid4()),
         "type": event_type,
         "key": str(key),
-        "trace_id": trace_id or str(uuid.uuid4()),
+        "trace_id": trace_id or current_id() or str(uuid.uuid4()),   # same trace as the request
         "ts": datetime.now(timezone.utc).isoformat(),
         "payload": payload,
     }

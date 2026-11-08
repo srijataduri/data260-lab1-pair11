@@ -1,0 +1,12 @@
+Xu Wang | DATA 260 Lab 2 | latency by stage, 50 successful of 50 requests (concurrency 1, model qwen2.5:3b)
+end-to-end: mean 9.0s, p50 9.8s, p95 14.1s
+
+stage                                  mean ms   share
+model_inference                         8936.5   99.2%
+other (framework, serialization)          35.6    0.4%
+db_query                                  34.0    0.4%
+tool_execution                             5.0    0.1%
+queue_wait                                 0.0    0.0%
+http_call                                  0.0    0.0%
+
+dominant stage: model_inference

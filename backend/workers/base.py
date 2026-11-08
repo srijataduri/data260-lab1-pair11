@@ -26,6 +26,7 @@ from pymongo.errors import DuplicateKeyError
 
 from backend.app.config import settings
 from backend.app.mongo import get_mongo
+from backend.app.tracing import add_remote_span
 
 MAX_ATTEMPTS = 3
 BACKOFF_SECONDS = [0.5, 1.0]          # waits between attempt 1->2 and 2->3
@@ -117,6 +118,13 @@ def run_worker(worker: str, topics: list[str], handler: Handler) -> None:
                 log(worker, f"{tag} DUPLICATE skipped")
                 continue
 
+            # Part 6 tracing: how long the event sat in Kafka before this worker took it
+            try:
+                queued_ms = (datetime.now(timezone.utc) - datetime.fromisoformat(envelope["ts"])).total_seconds() * 1000
+            except (KeyError, ValueError):
+                queued_ms = None
+            processing_started = time.perf_counter()
+
             # --- bounded retries; failure case 3b: still failing -> DLQ
             error = None
             for attempt in range(1, MAX_ATTEMPTS + 1):
@@ -151,6 +159,10 @@ def run_worker(worker: str, topics: list[str], handler: Handler) -> None:
             except DuplicateKeyError:
                 pass                            # reprocessed after a crash: already recorded
             consumer.commit(message=msg, asynchronous=False)
+            if queued_ms is not None:
+                add_remote_span(envelope["trace_id"], "queue_wait", queued_ms, on=f"kafka {msg.topic()}")
+            add_remote_span(envelope["trace_id"], "worker", (time.perf_counter() - processing_started) * 1000,
+                            worker=worker, event=envelope["type"])
             log(worker, f"{tag} OK {result}")
     except KeyboardInterrupt:
         log(worker, "stopping")

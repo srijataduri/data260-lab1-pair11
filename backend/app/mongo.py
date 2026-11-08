@@ -16,7 +16,10 @@ def get_mongo() -> Database:
     """Return the p11_handshake database, creating the client once."""
     global _client
     if _client is None:
-        _client = MongoClient(settings.mongo_uri, serverSelectionTimeoutMS=5000)
+        from .tracing import DB_LISTENER        # times every DB command for the current trace
+
+        _client = MongoClient(settings.mongo_uri, serverSelectionTimeoutMS=5000,
+                              event_listeners=[DB_LISTENER])
     return _client[settings.mongo_db]
 
 
@@ -93,6 +96,7 @@ def ensure_indexes() -> None:
     db.conversations.create_index("conversation_id", unique=True)
     db.conversations.create_index("student_id")
     db.conversations.create_index("expires_at", expireAfterSeconds=0)   # idle conversations expire
+    db.traces.create_index("trace_id", unique=True)
 
     # Activity log: newest first per user
     db.activity_logs.create_index([("actor_id", ASCENDING), ("ts", ASCENDING)])

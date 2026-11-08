@@ -25,6 +25,7 @@ import httpx
 from pymongo.database import Database
 
 from . import prompts
+from .. import tracing
 from ..config import settings
 
 MAX_RESULTS = 5
@@ -707,12 +708,14 @@ def save_job_or_event(
 
     # Lab 2: the write goes through the student service with the student's own
     # token. The service decides who the student is, not this tool.
-    response = httpx.post(
-        f"{settings.student_service_url}/students/me/saved",
-        json={"item_type": kind, "item_id": target_id},
-        headers={"Authorization": f"Bearer {ctx.token}"},
-        timeout=5.0,
-    )
+    with tracing.span("http_call", target="student-service POST /students/me/saved"):
+        response = httpx.post(
+            f"{settings.student_service_url}/students/me/saved",
+            json={"item_type": kind, "item_id": target_id},
+            # X-Trace-Id: the student service continues the same trace
+            headers={"Authorization": f"Bearer {ctx.token}", "X-Trace-Id": tracing.current_id() or ""},
+            timeout=5.0,
+        )
 
     if response.status_code == 201:
         label = response.json().get("label")

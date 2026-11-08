@@ -31,6 +31,7 @@ from typing import Any
 
 
 from . import confirm, guardrails, prompts
+from .. import tracing
 from .model_client import ModelClient
 from .tools import TOOL_REGISTRY, TOOL_SCHEMAS, ToolContext
 
@@ -59,7 +60,8 @@ class RunResult:
     repair_resolved: bool = False
     stopped_at_ceiling: bool = False
     # Lab 2, Part 6
-    stop_reason: str = "completed"            # completed | max_iterations | timeout
+    stop_reason: str = "completed"            # completed | max_iterations | timeout | retry_limit
+    iterations: int = 0
     guardrail_events: list[dict[str, Any]] = field(default_factory=list)
     model_calls: list[dict[str, Any]] = field(default_factory=list)   # tokens per call
 
@@ -103,7 +105,10 @@ def run_assistant(
     def note(guardrail: str, outcome: str, detail: str) -> None:
         guardrail_events.append({"guardrail": guardrail, "outcome": outcome, "detail": detail[:200]})
 
+    iterations = 0
+    retry_exhausted = False
     for _ in range(MAX_ITERATIONS):
+        iterations += 1
         if deadline.expired():
             stop_reason = "timeout"
             note("G7_bounded_execution", "stopped", f"request exceeded {deadline.seconds:.0f}s")
@@ -114,7 +119,8 @@ def run_assistant(
         if hasattr(client, "timeout"):
             client.timeout = max(5, int(deadline.remaining()))   # a model call cannot outlive the budget
         try:
-            response = client.complete(messages, TOOL_SCHEMAS)
+            with tracing.span("model_inference", model=getattr(client, "model", "mock")):
+                response = client.complete(messages, TOOL_SCHEMAS)
         except RuntimeError as exc:
             if "timed out" not in str(exc):
                 raise                                       # model down -> 503 from the router
@@ -194,9 +200,11 @@ def run_assistant(
                     )
                     if call.name in confirm.GATED_TOOLS:
                         note("G4_confirmation", "approved" if approved else "declined", call.name)
-                    result = refusal if not approved else func(
-                        student_id, db, **clean_args
-                    )
+                    if not approved:
+                        result = refusal
+                    else:
+                        with tracing.span("tool_execution", tool=call.name):
+                            result = func(student_id, db, **clean_args)
 
                 malformed = (
                     "__malformed__" in call.arguments
@@ -213,6 +221,9 @@ def run_assistant(
                         repair_at = len(failures)
                         print(f"[repair] {call.name} rejected its arguments; "
                               "reprompting once with the error")
+                    else:
+                        # G7: at most ONE retry for a recoverable tool error
+                        retry_exhausted = True
 
             result, hidden = guardrails.redact(result)          # G6
             if hidden:
@@ -220,6 +231,14 @@ def run_assistant(
             messages.append(
                 {"role": "tool", "tool_name": call.name, "content": result}
             )
+        if retry_exhausted:
+            stop_reason = "retry_limit"
+            note("G7_bounded_execution", "stopped",
+                 "tool error after the one allowed retry" if repair else "tool error, repair disabled")
+            answer = ("I could not complete this request because the tool rejected it again. "
+                      "Nothing was changed. Please rephrase the request.")
+            messages.append({"role": "assistant", "content": answer})
+            break
     else:
         stopped_at_ceiling = True
         stop_reason = "max_iterations"
@@ -259,6 +278,7 @@ def run_assistant(
         repair_resolved=repair_resolved,
         stopped_at_ceiling=stopped_at_ceiling,
         stop_reason=stop_reason,
+        iterations=iterations,
         guardrail_events=guardrail_events,
         model_calls=model_calls,
     )

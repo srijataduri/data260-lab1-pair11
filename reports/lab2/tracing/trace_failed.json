@@ -1,0 +1,54 @@
+{
+  "trace_id": "01639a25-fc26-4177-8e81-fb5d35b6fbbc",
+  "error": null,
+  "name": "POST /assistant/chat",
+  "service": "DATA 260 Pair 11 Handshake",
+  "spans": [
+    {
+      "stage": "db_query",
+      "ms": 1.61,
+      "at_ms": 2.9,
+      "command": "find"
+    },
+    {
+      "stage": "db_query",
+      "ms": 1.02,
+      "at_ms": 4.2,
+      "command": "find"
+    },
+    {
+      "stage": "queue_wait",
+      "ms": 0.0,
+      "at_ms": 4.4,
+      "on": "assistant lock"
+    },
+    {
+      "stage": "db_query",
+      "ms": 3.18,
+      "at_ms": 7.7,
+      "command": "insert"
+    },
+    {
+      "stage": "db_query",
+      "ms": 1.29,
+      "at_ms": 9.2,
+      "command": "find"
+    },
+    {
+      "stage": "db_query",
+      "ms": 1.39,
+      "at_ms": 10.7,
+      "command": "find"
+    },
+    {
+      "stage": "model_inference",
+      "ms": 2.1,
+      "at_ms": 11.8,
+      "model": "qwen2.5:3b",
+      "error": "RuntimeError: Ollama call failed: <urlopen error [Errno 61] Connection refused>"
+    }
+  ],
+  "started_at": "2026-11-08 04:06:43.993000",
+  "status": 503,
+  "total_ms": 18.6
+}

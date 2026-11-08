@@ -1,0 +1,83 @@
+{
+  "trace_id": "00d96575-37c0-4bf7-8a49-0e4456b2d331",
+  "error": null,
+  "name": "POST /assistant/chat",
+  "service": "DATA 260 Pair 11 Handshake",
+  "spans": [
+    {
+      "stage": "db_query",
+      "ms": 2.47,
+      "at_ms": 14.7,
+      "command": "find"
+    },
+    {
+      "stage": "db_query",
+      "ms": 2.81,
+      "at_ms": 17.9,
+      "command": "find"
+    },
+    {
+      "stage": "queue_wait",
+      "ms": 0.0,
+      "at_ms": 22.3,
+      "on": "assistant lock"
+    },
+    {
+      "stage": "db_query",
+      "ms": 2.52,
+      "at_ms": 24.9,
+      "command": "insert"
+    },
+    {
+      "stage": "db_query",
+      "ms": 1.44,
+      "at_ms": 31.1,
+      "command": "find"
+    },
+    {
+      "stage": "db_query",
+      "ms": 6.18,
+      "at_ms": 37.6,
+      "command": "find"
+    },
+    {
+      "stage": "model_inference",
+      "ms": 2997.25,
+      "at_ms": 40.8,
+      "model": "qwen2.5:3b"
+    },
+    {
+      "stage": "db_query",
+      "ms": 38.51,
+      "at_ms": 3099.0,
+      "command": "find"
+    },
+    {
+      "stage": "db_query",
+      "ms": 3.43,
+      "at_ms": 3103.0,
+      "command": "find"
+    },
+    {
+      "stage": "tool_execution",
+      "ms": 50.8,
+      "at_ms": 3053.6,
+      "tool": "search_jobs"
+    },
+    {
+      "stage": "model_inference",
+      "ms": 5343.0,
+      "at_ms": 3104.7,
+      "model": "qwen2.5:3b"
+    },
+    {
+      "stage": "db_query",
+      "ms": 19.16,
+      "at_ms": 8489.7,
+      "command": "update"
+    }
+  ],
+  "started_at": "2026-11-08 03:57:03.254000",
+  "status": 200,
+  "total_ms": 8539.0
+}

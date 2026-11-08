@@ -1,0 +1,58 @@
+{
+  "trace_id": "00184986-faa1-4304-b598-32bb6d5b8351",
+  "error": null,
+  "name": "POST /assistant/chat",
+  "service": "DATA 260 Pair 11 Handshake",
+  "spans": [
+    {
+      "stage": "db_query",
+      "ms": 7.22,
+      "at_ms": 23.1,
+      "command": "find"
+    },
+    {
+      "stage": "db_query",
+      "ms": 1.25,
+      "at_ms": 24.8,
+      "command": "find"
+    },
+    {
+      "stage": "queue_wait",
+      "ms": 0.0,
+      "at_ms": 25.5,
+      "on": "assistant lock"
+    },
+    {
+      "stage": "db_query",
+      "ms": 0.94,
+      "at_ms": 26.6,
+      "command": "insert"
+    },
+    {
+      "stage": "db_query",
+      "ms": 2.98,
+      "at_ms": 29.7,
+      "command": "aggregate"
+    },
+    {
+      "stage": "db_query",
+      "ms": 14.19,
+      "at_ms": 680.5,
+      "command": "update"
+    },
+    {
+      "stage": "queue_wait",
+      "ms": 675.78,
+      "on": "kafka p11.memory.consolidate"
+    },
+    {
+      "stage": "worker",
+      "ms": 58952.1,
+      "worker": "p11-memory-worker",
+      "event": "memory.consolidate"
+    }
+  ],
+  "started_at": "2026-11-08 03:55:37.791000",
+  "status": 200,
+  "total_ms": 681.9
+}

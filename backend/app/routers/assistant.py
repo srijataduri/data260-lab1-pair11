@@ -37,6 +37,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 
+import time
+
+from .. import tracing
 from ..assistant import confirm, context, memory, prompts
 from ..assistant.agent import run_assistant
 from ..assistant.model_client import OllamaClient
@@ -140,110 +143,123 @@ def chat(
     # service with this same token (Lab 2).
     tool_ctx = ToolContext(db=get_mongo(), token=credentials.credentials)
 
-    with _lock:
-        session = _load_conversation(payload.conversation_id, student_id)
-        conversation_id = session["conversation_id"]
+    # queue_wait: one local model -> assistant requests wait here for each other
+    waited = time.perf_counter()
+    _lock.acquire()
+    trace = tracing.current()
+    if trace is not None:
+        trace.add("queue_wait", (time.perf_counter() - waited) * 1000, waited, on="assistant lock")
+    try:
+        return _chat_locked(payload, student_id, conversation_id_in=payload.conversation_id, tool_ctx=tool_ctx)
+    finally:
+        _lock.release()
 
-        if payload.confirm is None:
-            message = payload.message.strip()
-            if not message:
-                raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail="message must not be empty",
-                )
 
-            if message.lower() == "/compact":
-                return _compact_now(session, conversation_id, reason="command")
+def _chat_locked(payload: "ChatRequest", student_id: int, conversation_id_in: str | None,
+                 tool_ctx: ToolContext) -> "ChatResponse":
+    session = _load_conversation(conversation_id_in, student_id)
+    conversation_id = session["conversation_id"]
 
-            # /memory commands are answered by code, never by the model
-            command_reply = memory.handle_memory_command(message, student_id)
-            if command_reply is not None:
-                _save_conversation(session, pending=None)
-                return ChatResponse(answer=command_reply, conversation_id=conversation_id,
-                                    tool_call_count=0)
-
-            session["pending"] = None
-            captured: dict[str, Any] = {}
-
-            def capture(tool_name: str, arguments: dict[str, Any]) -> bool:
-                # Record the first gated call and decline it. The turn is
-                # thrown away; only the question survives.
-                captured.setdefault("tool", tool_name)
-                captured.setdefault("arguments", dict(arguments))
-                return False
-
-            approver, auto_approve = capture, False
-        else:
-            if session.get("pending") is None:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail="Nothing is awaiting confirmation.",
-                )
-            message = session["pending"]["message"]
-            captured = {}
-            approver = (lambda *_: False)
-            auto_approve = bool(payload.confirm)
-            session["pending"] = None
-
-        previous = list(session["messages"])
-        # Layers 1 + 2: rules and this student's learned memory, rebuilt every
-        # turn (never stored in the history, so it is always current)
-        system_prompt = prompts.hardened() + memory.prompt_block(student_id)
-        confirm.set_approver(approver)
-        try:
-            result = run_assistant(
-                message,
-                conversation=previous,
-                client=OllamaClient(),
-                db=tool_ctx,
-                student_id=student_id,
-                system_prompt=system_prompt,
-                auto_approve=auto_approve,
-            )
-        except RuntimeError as exc:
-            # The model is unreachable or timed out. Say so plainly instead
-            # of returning a 500 the UI cannot interpret.
+    if payload.confirm is None:
+        message = payload.message.strip()
+        if not message:
             raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail=f"The assistant is unavailable: {exc}",
-            ) from exc
-        finally:
-            confirm.set_approver(None)
-
-        if captured:
-            # Leave the history untouched: this turn only produced a
-            # question, and nothing was written.
-            _save_conversation(session, pending={"message": message, **captured})
-            return ChatResponse(
-                answer="",
-                conversation_id=conversation_id,
-                tool_call_count=0,
-                pending_confirmation=PendingConfirmation(
-                    tool=captured["tool"],
-                    arguments=captured["arguments"],
-                    question=_question_for(captured["tool"], captured["arguments"]),
-                ),
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="message must not be empty",
             )
 
-        tokens = context.stats(result.model_calls, session.get("tokens_used_total", 0))
-        _save_conversation(
-            session, messages=result.conversation[-MAX_TURNS:], pending=None,
-            tokens_used_total=tokens["tokens_used_total"], last_tokens=tokens,
-        )
-        session["messages"] = result.conversation[-MAX_TURNS:]
-        session["last_tokens"] = tokens
+        if message.lower() == "/compact":
+            return _compact_now(session, conversation_id, reason="command")
 
-        answer = result.answer
-        if tokens["context_percent"] >= context.COMPACT_AT * 100:
-            compacted = _compact_now(session, conversation_id, reason="auto")
-            answer += f"\n\n({compacted.answer})"
-            tokens = compacted.tokens
-        return ChatResponse(
-            answer=answer,
-            conversation_id=conversation_id,
-            tool_call_count=result.tool_call_count,
-            tokens=tokens,
+        # /memory commands are answered by code, never by the model
+        command_reply = memory.handle_memory_command(message, student_id)
+        if command_reply is not None:
+            _save_conversation(session, pending=None)
+            return ChatResponse(answer=command_reply, conversation_id=conversation_id,
+                                tool_call_count=0)
+
+        session["pending"] = None
+        captured: dict[str, Any] = {}
+
+        def capture(tool_name: str, arguments: dict[str, Any]) -> bool:
+            # Record the first gated call and decline it. The turn is
+            # thrown away; only the question survives.
+            captured.setdefault("tool", tool_name)
+            captured.setdefault("arguments", dict(arguments))
+            return False
+
+        approver, auto_approve = capture, False
+    else:
+        if session.get("pending") is None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Nothing is awaiting confirmation.",
+            )
+        message = session["pending"]["message"]
+        captured = {}
+        approver = (lambda *_: False)
+        auto_approve = bool(payload.confirm)
+        session["pending"] = None
+
+    previous = list(session["messages"])
+    # Layers 1 + 2: rules and this student's learned memory, rebuilt every
+    # turn (never stored in the history, so it is always current)
+    system_prompt = prompts.hardened() + memory.prompt_block(student_id)
+    confirm.set_approver(approver)
+    try:
+        result = run_assistant(
+            message,
+            conversation=previous,
+            client=OllamaClient(),
+            db=tool_ctx,
+            student_id=student_id,
+            system_prompt=system_prompt,
+            auto_approve=auto_approve,
         )
+    except RuntimeError as exc:
+        # The model is unreachable or timed out. Say so plainly instead
+        # of returning a 500 the UI cannot interpret.
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"The assistant is unavailable: {exc}",
+        ) from exc
+    finally:
+        confirm.set_approver(None)
+
+    if captured:
+        # Leave the history untouched: this turn only produced a
+        # question, and nothing was written.
+        _save_conversation(session, pending={"message": message, **captured})
+        return ChatResponse(
+            answer="",
+            conversation_id=conversation_id,
+            tool_call_count=0,
+            pending_confirmation=PendingConfirmation(
+                tool=captured["tool"],
+                arguments=captured["arguments"],
+                question=_question_for(captured["tool"], captured["arguments"]),
+            ),
+        )
+
+    tokens = context.stats(result.model_calls, session.get("tokens_used_total", 0))
+    _save_conversation(
+        session, messages=result.conversation[-MAX_TURNS:], pending=None,
+        tokens_used_total=tokens["tokens_used_total"], last_tokens=tokens,
+    )
+    session["messages"] = result.conversation[-MAX_TURNS:]
+    session["last_tokens"] = tokens
+
+    answer = result.answer
+    if tokens["context_percent"] >= context.COMPACT_AT * 100:
+        compacted = _compact_now(session, conversation_id, reason="auto")
+        answer += f"\n\n({compacted.answer})"
+        tokens = compacted.tokens
+    return ChatResponse(
+        answer=answer,
+        conversation_id=conversation_id,
+        tool_call_count=result.tool_call_count,
+        tokens=tokens,
+    )
 
 
 def _compact_now(session: dict, conversation_id: str, reason: str) -> ChatResponse:

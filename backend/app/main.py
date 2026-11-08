@@ -20,6 +20,30 @@ app = FastAPI(
 )
 
 
+@app.middleware("http")
+async def trace_requests(request, call_next):
+    """Lab 2, Part 6: one trace per request; X-Trace-Id in and out; one log line."""
+    from . import tracing
+
+    incoming = request.headers.get("x-trace-id")
+    trace, token = tracing.start(incoming, f"{request.method} {request.url.path}")
+    status, error = 500, None
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        response.headers["X-Trace-Id"] = trace.trace_id
+        return response
+    except Exception as exc:
+        error = f"{type(exc).__name__}: {exc}"[:200]
+        raise
+    finally:
+        print(f"[trace {trace.trace_id[:8]}] {request.method} {request.url.path} -> {status} "
+              f"{trace.elapsed_ms():.0f} ms, {len(trace.spans)} spans", flush=True)
+        if request.url.path.startswith("/assistant") or incoming:
+            tracing.save(trace, status=status, error=error, service=settings.app_name)
+        tracing.finish(token)
+
+
 @app.on_event("startup")
 def _mongo_setup() -> None:
     """Lab 2: create indexes (incl. TTL for sessions/conversations) and seed assistant rules."""
