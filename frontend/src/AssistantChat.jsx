@@ -1,151 +1,93 @@
 import { useEffect, useRef, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 
-const API = "http://127.0.0.1:9110";
+import {
+  answerConfirmation,
+  clearError,
+  newConversation,
+  restoreConversation,
+  selectAssistant,
+  selectBusy,
+  selectContextPercent,
+  selectContextWarning,
+  sendMessage,
+} from "./features/assistant/assistantSlice";
 
 /**
  * Chat surface for the hand-built agent loop.
  *
- * The one thing worth reading carefully is the confirmation flow. A tool
- * that writes to the database never runs on the first request: the server
- * answers with `pending_confirmation`, this component renders a card with
- * Save / Cancel, and only the click sends `confirm`. So the student's
- * approval is a separate deliberate act, not a sentence the model produced.
+ * Lab 2: the conversation lives in the Redux store (assistantSlice), not in
+ * this component, so leaving the Assistant page and coming back keeps it.
+ * Only the text being typed (draft) is local state.
  *
- * While a confirmation is pending the composer is disabled. Letting the
- * student type a new question would leave an unanswered write sitting on
- * the server, and the next turn would silently resolve it one way or the
- * other.
+ * The confirmation flow is unchanged from Lab 1: a tool that writes never
+ * runs on the first request; the server answers with `pending_confirmation`,
+ * this component shows Save / Cancel, and only the click sends `confirm`.
+ * While a confirmation is pending the composer is disabled.
  */
 function AssistantChat({ onUnauthorized }) {
-  const [turns, setTurns] = useState([]);
+  const dispatch = useDispatch();
+  const { turns, pending, error, conversationId, tokens } = useSelector(selectAssistant);
+  const busy = useSelector(selectBusy);
+  const percent = useSelector(selectContextPercent);
+  const warning = useSelector(selectContextWarning);
   const [draft, setDraft] = useState("");
-  const [conversationId, setConversationId] = useState(null);
-  const [pending, setPending] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const endRef = useRef(null);
+
+  // After a page reload the store is empty but the id is in localStorage:
+  // fetch the history back from the server.
+  useEffect(() => {
+    dispatch(restoreConversation());
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (error?.status === 401) {
+      dispatch(clearError());
+      onUnauthorized();
+    }
+  }, [error, dispatch, onUnauthorized]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [turns, pending, busy]);
 
-  async function post(body) {
-    const token = localStorage.getItem("access_token");
-
-    // One turn means several model calls, each re-processing ~2,600
-    // tokens of tool schemas, so a turn can legitimately take minutes on
-    // this hardware. Matches the 600s the harness scripts allow.
-    const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), 600000);
-
-    let response;
-    try {
-      response = await fetch(`${API}/assistant/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ ...body, conversation_id: conversationId }),
-        signal: abort.signal,
-      });
-    } catch (exc) {
-      if (exc.name === "AbortError") {
-        setError(
-          "No answer after ten minutes. Check the uvicorn terminal - it " +
-          "logs each tool call as it happens."
-        );
-        return null;
-      }
-      // fetch rejects when the API is unreachable. Without this the
-      // exception escaped and the composer stayed on "Thinking..." forever,
-      // with nothing on screen to say why.
-      setError(
-        `Could not reach the API at ${API}. Is uvicorn running on port 9110?`
-      );
-      return null;
-    } finally {
-      clearTimeout(timer);
-    }
-
-    if (response.status === 401) {
-      onUnauthorized();
-      return null;
-    }
-
-    if (response.status === 404) {
-      // The server restarted or the session expired. Start a clean one
-      // rather than retrying against an id that no longer exists.
-      setConversationId(null);
-      setPending(null);
-      setError("That conversation expired. Ask again to start a new one.");
-      return null;
-    }
-
-    if (!response.ok) {
-      const detail = await response.json().catch(() => ({}));
-      setError(detail.detail || "The assistant could not answer.");
-      return null;
-    }
-
-    return response.json();
-  }
-
-  async function send(event) {
+  function send(event) {
     event.preventDefault();
     const message = draft.trim();
     if (!message || busy || pending) return;
-
-    setTurns((t) => [...t, { who: "you", text: message }]);
     setDraft("");
-    setError("");
-    setBusy(true);
-
-    try {
-      const data = await post({ message });
-      if (!data) return;
-
-      setConversationId(data.conversation_id);
-
-      if (data.pending_confirmation) {
-        setPending(data.pending_confirmation);
-        return;
-      }
-
-      setTurns((t) => [
-        ...t,
-        { who: "assistant", text: data.answer, tools: data.tool_call_count },
-      ]);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function answerConfirmation(approved) {
-    setPending(null);
-    setBusy(true);
-
-    try {
-      const data = await post({ confirm: approved });
-      if (!data) return;
-
-      setConversationId(data.conversation_id);
-      setTurns((t) => [
-        ...t,
-        { who: "assistant", text: data.answer, tools: data.tool_call_count },
-      ]);
-    } finally {
-      setBusy(false);
-    }
+    dispatch(sendMessage(message));
   }
 
   return (
     <section className="assistant-section">
-      <h2>Career assistant</h2>
+      <div className="assistant-header">
+        <h2>Career assistant</h2>
+        {conversationId && (
+          <button type="button" className="assistant-new" onClick={() => dispatch(newConversation())}
+                  disabled={busy}>
+            New conversation
+          </button>
+        )}
+      </div>
       <p className="assistant-hint">
         Ask about jobs and events. Anything that saves to your list asks you
-        first.
+        first. Commands: /memory, /memory consolidate, /compact.
       </p>
+
+      {percent !== null && (
+        <div className={`assistant-context ${warning ? "assistant-context-warn" : ""}`}>
+          <div className="assistant-context-bar">
+            <span style={{ width: `${Math.min(percent, 100)}%` }} />
+          </div>
+          <span className="assistant-context-text">
+            Context {percent}% of {tokens.context_window} tokens
+            {" | "}last prompt {tokens.prompt_tokens}
+            {" | "}used in this conversation {tokens.tokens_used_total}
+          </span>
+          {warning && <p className="assistant-context-warning">⚠ {warning}</p>}
+        </div>
+      )}
 
       <div className="assistant-log">
         {turns.length === 0 && !busy && (
@@ -178,13 +120,13 @@ function AssistantChat({ onUnauthorized }) {
               {pending.tool}({JSON.stringify(pending.arguments)})
             </p>
             <div className="assistant-confirm-actions">
-              <button type="button" onClick={() => answerConfirmation(true)}>
+              <button type="button" onClick={() => dispatch(answerConfirmation(true))}>
                 Save it
               </button>
               <button
                 type="button"
                 className="assistant-decline"
-                onClick={() => answerConfirmation(false)}
+                onClick={() => dispatch(answerConfirmation(false))}
               >
                 Cancel
               </button>
@@ -195,7 +137,7 @@ function AssistantChat({ onUnauthorized }) {
         <div ref={endRef} />
       </div>
 
-      {error && <p className="assistant-error">{error}</p>}
+      {error && error.status !== 401 && <p className="assistant-error">{error.detail}</p>}
 
       <form className="assistant-form" onSubmit={send}>
         <input

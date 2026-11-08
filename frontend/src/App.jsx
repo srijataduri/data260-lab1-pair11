@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { useDispatch } from "react-redux";
 import "./App.css";
+import { newConversation } from "./features/assistant/assistantSlice";
 import StudentProfile from "./StudentProfile";
 import AssistantChat from "./AssistantChat";
 import CompanyDashboard from "./CompanyDashboard";
@@ -8,6 +10,7 @@ import SignupForms from "./SignupForms";
 const API = "http://127.0.0.1:9110";
 
 function App() {
+  const dispatch = useDispatch();
   const [activeView, setActiveView] = useState("home");
   const [loginType, setLoginType] = useState("student");
   const [jobs, setJobs] = useState([]);
@@ -35,6 +38,7 @@ function App() {
 
   function handleUnauthorized() {
     localStorage.removeItem("access_token");
+    dispatch(newConversation());   // Lab 2: the next student must not see this chat
     setLoggedIn(false);
     setApplications([]);
     setSelectedJob(null);
@@ -45,6 +49,7 @@ function App() {
   function handleLogout() {
     localStorage.removeItem("access_token");
     localStorage.removeItem("company_access_token");
+    dispatch(newConversation());   // Lab 2: the next student must not see this chat
     setLoggedIn(false);
     setCompanyLoggedIn(false);
     setApplications([]);

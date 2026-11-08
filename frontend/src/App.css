@@ -1272,3 +1272,14 @@ button {
     font-size: 34px;
   }
 }
+
+/* Lab 2: assistant header, context meter and warning */
+.assistant-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.assistant-new { font-size: 0.85rem; padding: 4px 10px; }
+.assistant-context { margin: 8px 0 12px; font-size: 0.85rem; }
+.assistant-context-bar { height: 6px; background: #e5e7eb; border-radius: 3px; overflow: hidden; }
+.assistant-context-bar span { display: block; height: 100%; background: #2563eb; transition: width 0.3s; }
+.assistant-context-warn .assistant-context-bar span { background: #d97706; }
+.assistant-context-text { display: block; margin-top: 4px; color: #6b7280; }
+.assistant-context-warning { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px;
+  background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
