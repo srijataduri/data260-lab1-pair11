@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const API = "http://127.0.0.1:9110";
+const API = import.meta.env.VITE_API_URL || "";
 
 function StudentProfile({ onUnauthorized }) {
   const [profile, setProfile] = useState({
