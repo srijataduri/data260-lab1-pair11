@@ -1,0 +1,77 @@
+# Lab 2 infrastructure: MongoDB + Kafka (owned by Xu).
+# Srija's docker-compose.yml pulls this in with:
+#     include:
+#       - docker-compose.infra.yml
+# so both files use the same service names as Kubernetes (p11-mongo, p11-kafka).
+#
+# Run on its own (e.g. to develop workers before the app services exist):
+#     docker compose -f docker-compose.infra.yml up -d
+
+services:
+  p11-mongo:
+    image: mongo:7.0
+    container_name: p11-mongo
+    ports:
+      - "27017:27017"          # Mac -> localhost:27017 (migration script, uvicorn on the host)
+    volumes:
+      - p11_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  p11-kafka:
+    image: apache/kafka:3.8.0
+    container_name: p11-kafka
+    ports:
+      - "19092:19092"          # Mac -> localhost:19092
+    environment:
+      # Single broker in KRaft mode (no ZooKeeper): it is both broker and controller
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@p11-kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # Two client listeners: containers use p11-kafka:9092, the Mac uses localhost:19092
+      KAFKA_LISTENERS: INTERNAL://:9092,HOST://:19092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://p11-kafka:9092,HOST://localhost:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Topics are created on purpose by p11-kafka-init, never by a typo in a producer
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  p11-kafka-init:
+    # One-off job: create the topics, then exit. Safe to re-run (--if-not-exists).
+    image: apache/kafka:3.8.0
+    container_name: p11-kafka-init
+    depends_on:
+      p11-kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        T=/opt/kafka/bin/kafka-topics.sh
+        B=p11-kafka:9092
+        # application topics: 3 partitions, key = application id
+        for t in application.created application.updated application.status_changed; do
+          $$T --bootstrap-server $$B --create --if-not-exists --topic p11.$$t --partitions 3 --replication-factor 1
+        done
+        for t in event.registration_created job.created memory.consolidate dlq; do
+          $$T --bootstrap-server $$B --create --if-not-exists --topic p11.$$t --partitions 1 --replication-factor 1
+        done
+        $$T --bootstrap-server $$B --list
+    restart: "no"
+
+volumes:
+  p11_mongo_data:
+    name: p11_mongo_data       # same volume as the earlier `docker run`, so migrated data is kept

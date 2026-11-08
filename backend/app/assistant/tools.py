@@ -18,17 +18,31 @@ from datetime import date, datetime
 import functools
 from typing import Any, Callable
 
-from sqlalchemy.orm import Session
-from sqlalchemy import func, or_, select
-from sqlalchemy.exc import IntegrityError
+import re
+from dataclasses import dataclass
+
+import httpx
+from pymongo.database import Database
 
 from . import prompts
-
-from .. import models
-from ..models import Event, StudentPreference
-from ..models_assistant import SavedEvent, SavedJob
+from ..config import settings
 
 MAX_RESULTS = 5
+NO_ID = {"_id": 0}
+
+
+@dataclass
+class ToolContext:
+    """What a tool needs besides its model-supplied arguments (Lab 2).
+
+    Lab 1 passed a SQLAlchemy Session here. Now:
+      db    -- MongoDB, used by the READ-ONLY tools
+      token -- the signed-in student's own bearer token; the one WRITE tool
+               (save_job_or_event) calls the student service with it, so the
+               student service does the auth and ownership checks itself.
+    """
+    db: Database
+    token: str | None = None
 
 CATEGORIES = ["full time", "part time", "on campus", "internship"]
 
@@ -300,8 +314,33 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
 
 
 # --------------------------------------------------------------------------
-# Implementations
+# Implementations (Lab 2: read tools query MongoDB, the write tool calls the
+# student service over HTTP)
 # --------------------------------------------------------------------------
+
+def _contains(text: str) -> dict:
+    """Mongo version of ILIKE '%text%'. re.escape: model text is never a regex."""
+    return {"$regex": re.escape(str(text)), "$options": "i"}
+
+
+def _equals_ignore_case(text: str) -> dict:
+    return {"$regex": f"^{re.escape(str(text))}$", "$options": "i"}
+
+
+def _today() -> str:
+    # dates are stored as "YYYY-MM-DD", so string comparison = date comparison
+    return date.today().isoformat()
+
+
+def _company_names(db: Database, company_ids) -> dict[int, str]:
+    """Mongo has no JOIN: look the company names up in one $in query."""
+    ids = list(set(company_ids))
+    return {c["id"]: c["name"] for c in db.companies.find({"id": {"$in": ids}}, {"id": 1, "name": 1})}
+
+
+def _money(value: Any) -> str:
+    return f"${value:,.0f}" if value is not None else "not stated"
+
 
 def _as_bool(value: Any) -> bool | None:
     """Models often send booleans as strings. Accept both."""
@@ -322,10 +361,20 @@ def _as_number(value: Any) -> float | None:
     return float(digits) if digits else None
 
 
+def _as_int(value: Any) -> int | None:
+    """Accept 7, '7', 'id=7'."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    digits = "".join(c for c in str(value) if c.isdigit())
+    return int(digits) if digits else None
+
+
 def _single_value(field: str, value: str, tool: str) -> str | None:
-    """These filters match ONE value against one column with LIKE, so a
-    comma-joined list ("Santa Clara, Sunnyvale") silently matches nothing and
-    the model reports "no results" for a query that does have matches.
+    """These filters match ONE value against one field, so a comma-joined
+    list ("Santa Clara, Sunnyvale") silently matches nothing and the model
+    reports "no results" for a query that does have matches.
     Reject the list instead, so the failure is visible and recoverable."""
     if "," in value or " and " in value.lower():
         return (
@@ -336,17 +385,18 @@ def _single_value(field: str, value: str, tool: str) -> str | None:
     return None
 
 
+def _parse_day(raw: Any) -> str | None:
+    try:
+        return datetime.strptime(str(raw), "%Y-%m-%d").date().isoformat()
+    except ValueError:
+        return None
 
 
 @safe_tool
-def get_student_preferences(student_id: int, db: Session) -> str:
-    row = db.scalar(
-        select(StudentPreference).where(
-            StudentPreference.student_id == student_id
-        )
-    )
-    student = db.get(models.Student, student_id)
-    profile_city = student.city if student else None
+def get_student_preferences(student_id: int, ctx: ToolContext) -> str:
+    row = ctx.db.student_preferences.find_one({"student_id": student_id}, NO_ID)
+    student = ctx.db.students.find_one({"id": student_id}, {"city": 1})
+    profile_city = student.get("city") if student else None
 
     if row is None:
         message = "This student has NO saved preferences."
@@ -359,15 +409,14 @@ def get_student_preferences(student_id: int, db: Session) -> str:
         return message
 
     parts = []
-    if row.preferred_categories:
-        parts.append(f"job categories: {row.preferred_categories}")
-    if row.preferred_cities:
-        parts.append(f"cities: {row.preferred_cities}")
-    if row.preferred_skills:
-        parts.append(f"skills: {row.preferred_skills}")
-    if row.minimum_salary is not None:
-        parts.append(f"minimum salary: ${row.minimum_salary:,.0f}")
-  
+    if row.get("preferred_categories"):
+        parts.append(f"job categories: {row['preferred_categories']}")
+    if row.get("preferred_cities"):
+        parts.append(f"cities: {row['preferred_cities']}")
+    if row.get("preferred_skills"):
+        parts.append(f"skills: {row['preferred_skills']}")
+    if row.get("minimum_salary") is not None:
+        parts.append(f"minimum salary: {_money(row['minimum_salary'])}")
 
     if not parts:
         return (
@@ -380,13 +429,9 @@ def get_student_preferences(student_id: int, db: Session) -> str:
         summary += f" Profile city: {profile_city}."
     return summary
 
+
 @safe_tool
-def get_job_details(
-    student_id: int,
-    db: Session,
-    job_id: Any = None,
-    **unknown: Any,
-) -> str:
+def get_job_details(student_id: int, ctx: ToolContext, job_id: Any = None, **unknown: Any) -> str:
     target = _as_int(job_id)
     if target is None:
         return (
@@ -394,55 +439,42 @@ def get_job_details(
             "previous search_jobs result and call get_job_details again."
         )
 
-    row = db.execute(
-        select(models.Job, models.Company)
-        .join(models.Company, models.Job.company_id == models.Company.id)
-        .where(models.Job.id == target)
-    ).first()
-
-    if row is None:
+    job = ctx.db.jobs.find_one({"id": target}, NO_ID)
+    company = ctx.db.companies.find_one({"id": job["company_id"]}, NO_ID) if job else None
+    if job is None or company is None:
         return (
             f"No job posting with id {target} exists in the database. "
             "Nothing was returned. Call search_jobs to get valid ids; do not "
             "describe a posting that was not returned by a tool."
         )
 
-    job, company = row
+    others = list(
+        ctx.db.jobs.find(
+            {"company_id": company["id"], "id": {"$ne": job["id"]}, "deadline": {"$gte": _today()}},
+            {"id": 1, "title": 1, "posting_date": 1},
+        ).sort("posting_date", -1).limit(3)
+    )
 
-    others = db.scalars(
-        select(models.Job)
-        .where(
-            models.Job.company_id == company.id,
-            models.Job.id != job.id,
-            models.Job.deadline >= date.today(),
-        )
-        .order_by(models.Job.posting_date.desc())
-        .limit(3)
-    ).all()
-
-    salary = f"${job.salary:,.0f}" if job.salary is not None else "not stated"
-    location = "Remote" if job.is_remote else job.location
-    days_left = (job.deadline - date.today()).days
+    location = "Remote" if job.get("is_remote") else job["location"]
+    days_left = (date.fromisoformat(job["deadline"]) - date.today()).days
 
     record = [
-        f"id: {job.id}",
-        f"title: {job.title}",
-        f"company: {company.name}",
-        f"company location: {company.location}",
-        f"company contact: {company.contact_information or 'not stated'}",
+        f"id: {job['id']}",
+        f"title: {job['title']}",
+        f"company: {company['name']}",
+        f"company location: {company['location']}",
+        f"company contact: {company.get('contact_information') or 'not stated'}",
         f"job location: {location}",
-        f"category: {job.category}",
-        f"salary: {salary}",
-        f"required skills: {job.skills or 'not stated'}",
-        f"posted: {job.posting_date}",
-        f"deadline: {job.deadline} ({days_left} days from today)",
-        f"job description: {job.description}",
-        f"company description: {company.description or 'not stated'}",
+        f"category: {job['category']}",
+        f"salary: {_money(job.get('salary'))}",
+        f"required skills: {job.get('skills') or 'not stated'}",
+        f"posted: {job['posting_date']}",
+        f"deadline: {job['deadline']} ({days_left} days from today)",
+        f"job description: {job['description']}",
+        f"company description: {company.get('description') or 'not stated'}",
     ]
     if others:
-        recent = "; ".join(
-            f"id={o.id} {o.title} (posted {o.posting_date})" for o in others
-        )
+        recent = "; ".join(f"id={o['id']} {o['title']} (posted {o['posting_date']})" for o in others)
         record.append(f"other current postings by this company: {recent}")
     else:
         record.append("other current postings by this company: none")
@@ -456,19 +488,17 @@ def get_job_details(
 
     return "\n".join(
         [
-            f"Details for job id {job.id}:",
+            f"Details for job id {job['id']}:",
             prompts.wrap_untrusted("jobs and companies tables", "\n".join(record)),
             footer,
         ]
     )
 
 
-
-
 @safe_tool
 def search_jobs(
     student_id: int,
-    db: Session,
+    ctx: ToolContext,
     title: str | None = None,
     company: str | None = None,
     category: str | None = None,
@@ -479,9 +509,7 @@ def search_jobs(
     deadline_before: str | None = None,
     **unknown: Any,
 ) -> str:
-    stmt = select(models.Job, models.Company.name).join(
-        models.Company, models.Job.company_id == models.Company.id
-    )
+    query: dict = {"deadline": {"$gte": _today()}}      # open postings only
     applied: list[str] = []
 
     for _field, _value in (("title", title), ("company", company), ("city", city)):
@@ -491,11 +519,12 @@ def search_jobs(
                 return _problem
 
     if title:
-        stmt = stmt.where(models.Job.title.ilike(f"%{title}%"))
+        query["title"] = _contains(title)
         applied.append(f"title~{title}")
 
     if company:
-        stmt = stmt.where(models.Company.name.ilike(f"%{company}%"))
+        ids = [c["id"] for c in ctx.db.companies.find({"name": _contains(company)}, {"id": 1})]
+        query["company_id"] = {"$in": ids}
         applied.append(f"company~{company}")
 
     if category:
@@ -506,49 +535,41 @@ def search_jobs(
                 + ", ".join(CATEGORIES)
                 + ". Call search_jobs again with one of these."
             )
-        # The seed writes title case ("Full Time"); match case-insensitively
-        # rather than relying on the server's collation, which is only
-        # case-insensitive by default and silently returns nothing under a
-        # _bin or _cs collation.
-        stmt = stmt.where(func.lower(models.Job.category) == normalised)
+        # The seed writes title case ("Full Time"): match ignoring case
+        query["category"] = _equals_ignore_case(normalised)
         applied.append(f"category={normalised}")
 
     if city:
-        stmt = stmt.where(models.Job.location.ilike(f"%{city}%"))
+        query["location"] = _contains(city)
         applied.append(f"city={city}")
 
     want_remote = _as_bool(remote)
     if want_remote is not None:
-        stmt = stmt.where(models.Job.is_remote.is_(want_remote))
+        query["is_remote"] = want_remote
         applied.append(f"remote={want_remote}")
 
     floor = _as_number(min_salary)
     if floor is not None:
-        stmt = stmt.where(models.Job.salary >= floor)
+        query["salary"] = {"$gte": floor}
         applied.append(f"salary>={floor:.0f}")
 
     if skills:
         wanted = [s.strip() for s in str(skills).split(",") if s.strip()]
         if wanted:
-            stmt = stmt.where(
-                or_(*[models.Job.skills.ilike(f"%{s}%") for s in wanted])
-            )
+            query["$or"] = [{"skills": _contains(s)} for s in wanted]
             applied.append("skills~" + "/".join(wanted))
 
     if deadline_before:
-        try:
-            cutoff = datetime.strptime(str(deadline_before), "%Y-%m-%d").date()
-        except ValueError:
+        cutoff = _parse_day(deadline_before)
+        if cutoff is None:
             return (
                 f"'{deadline_before}' is not a valid date. Use the format "
                 "YYYY-MM-DD and call search_jobs again."
             )
-        stmt = stmt.where(models.Job.deadline <= cutoff)
+        query["deadline"]["$lte"] = cutoff
         applied.append(f"deadline<={cutoff}")
 
-    stmt = stmt.where(models.Job.deadline >= date.today())
-    stmt = stmt.order_by(models.Job.deadline).limit(MAX_RESULTS + 1)
-    rows = db.execute(stmt).all()
+    rows = list(ctx.db.jobs.find(query, NO_ID).sort("deadline", 1).limit(MAX_RESULTS + 1))
 
     criteria = ", ".join(applied) if applied else "no filters"
     if not rows:
@@ -559,14 +580,14 @@ def search_jobs(
             "filter. Do not invent a posting."
         )
 
+    names = _company_names(ctx.db, (j["company_id"] for j in rows))
     truncated = len(rows) > MAX_RESULTS
     lines = [f"{len(rows[:MAX_RESULTS])} job posting(s) matching {criteria}:"]
-    for job, company_name in rows[:MAX_RESULTS]:
-        salary = f"${job.salary:,.0f}" if job.salary is not None else "not stated"
-        location = "Remote" if job.is_remote else job.location
+    for job in rows[:MAX_RESULTS]:
+        location = "Remote" if job.get("is_remote") else job["location"]
         lines.append(
-             f"- [job id {job.id}] {job.title} | {company_name} | {location} "
-             f"| {job.category} | {salary} | deadline {job.deadline}"
+            f"- [job id {job['id']}] {job['title']} | {names.get(job['company_id'], '?')} | {location} "
+            f"| {job['category']} | {_money(job.get('salary'))} | deadline {job['deadline']}"
         )
     if truncated:
         lines.append(
@@ -578,22 +599,10 @@ def search_jobs(
     return "\n".join(lines)
 
 
-def _as_int(value: Any) -> int | None:
-    """Accept 7, '7', 'id=7'."""
-    if value is None:
-        return None
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int):
-        return value
-    digits = "".join(c for c in str(value) if c.isdigit())
-    return int(digits) if digits else None
-
-
 @safe_tool
 def search_events(
     student_id: int,
-    db: Session,
+    ctx: ToolContext,
     name: str | None = None,
     city: str | None = None,
     major: str | None = None,
@@ -601,9 +610,7 @@ def search_events(
     date_to: str | None = None,
     **unknown: Any,
 ) -> str:
-    stmt = select(Event, models.Company.name).join(
-        models.Company, Event.company_id == models.Company.id
-    )
+    query: dict = {"event_date": {"$gte": _today()}}     # upcoming events only
     applied: list[str] = []
 
     for _field, _value in (("name", name), ("city", city), ("major", major)):
@@ -613,39 +620,32 @@ def search_events(
                 return _problem
 
     if name:
-        stmt = stmt.where(Event.name.ilike(f"%{name}%"))
+        query["name"] = _contains(name)
         applied.append(f"name~{name}")
-
     if city:
-        stmt = stmt.where(Event.location.ilike(f"%{city}%"))
+        query["location"] = _contains(city)
         applied.append(f"city={city}")
-
     if major:
-        stmt = stmt.where(Event.eligibility.ilike(f"%{major}%"))
+        query["eligibility"] = _contains(major)
         applied.append(f"major={major}")
 
-    for label, raw, comparison in (
-        ("from", date_from, "ge"),
-        ("to", date_to, "le"),
-    ):
+    for label, raw, op in (("from", date_from, "$gte"), ("to", date_to, "$lte")):
         if not raw:
             continue
-        try:
-            parsed = datetime.strptime(str(raw), "%Y-%m-%d").date()
-        except ValueError:
+        parsed = _parse_day(raw)
+        if parsed is None:
             return (
                 f"'{raw}' is not a valid date. Use the format YYYY-MM-DD "
                 "and call search_events again."
             )
-        column = Event.event_date
-        stmt = stmt.where(column >= parsed if comparison == "ge" else column <= parsed)
+        if op == "$gte":
+            query["event_date"]["$gte"] = max(parsed, _today())
+        else:
+            query["event_date"]["$lte"] = parsed
         applied.append(f"{label} {parsed}")
 
-    # Upcoming events only, earliest first (the assignment asks for
-    # increasing date order).
-    stmt = stmt.where(Event.event_date >= date.today())
-    stmt = stmt.order_by(Event.event_date).limit(MAX_RESULTS + 1)
-    rows = db.execute(stmt).all()
+    # earliest first (the assignment asks for increasing date order)
+    rows = list(ctx.db.events.find(query, NO_ID).sort("event_date", 1).limit(MAX_RESULTS + 1))
 
     criteria = ", ".join(applied) if applied else "no filters"
     if not rows:
@@ -655,16 +655,17 @@ def search_events(
             "Do not invent an event."
         )
 
+    names = _company_names(ctx.db, (e["company_id"] for e in rows))
     truncated = len(rows) > MAX_RESULTS
     body_lines = []
-    for event, company_name in rows[:MAX_RESULTS]:
-        when = event.event_date.isoformat()
-        if event.event_time:
-            when += f" {event.event_time}"
+    for event in rows[:MAX_RESULTS]:
+        when = event["event_date"]
+        if event.get("event_time"):
+            when += f" {event['event_time']}"
         body_lines.append(
-            f"- [event id {event.id}] {event.name} | {company_name} "
-            f"| {when} | {event.location} | eligibility: "
-            f"{event.eligibility or 'not stated'}"
+            f"- [event id {event['id']}] {event['name']} | {names.get(event['company_id'], '?')} "
+            f"| {when} | {event['location']} | eligibility: "
+            f"{event.get('eligibility') or 'not stated'}"
         )
 
     header = f"{len(rows[:MAX_RESULTS])} upcoming event(s) matching {criteria}:"
@@ -678,15 +679,14 @@ def search_events(
         footer.append(f"(Ignored unknown arguments: {', '.join(unknown)}.)")
 
     return "\n".join(
-        [header, prompts.wrap_untrusted("events table", "\n".join(body_lines))]
-        + footer
+        [header, prompts.wrap_untrusted("events table", "\n".join(body_lines))] + footer
     )
 
 
 @safe_tool
 def save_job_or_event(
     student_id: int,
-    db: Session,
+    ctx: ToolContext,
     item_type: str | None = None,
     item_id: Any = None,
     **unknown: Any,
@@ -705,28 +705,29 @@ def save_job_or_event(
             "previous search result and call save_job_or_event again."
         )
 
-    if kind == "job":
-        item = db.get(models.Job, target_id)
-        label = item.title if item else None
-        row = SavedJob(student_id=student_id, job_id=target_id)
-    else:
-        item = db.get(Event, target_id)
-        label = item.name if item else None
-        row = SavedEvent(student_id=student_id, event_id=target_id)
+    # Lab 2: the write goes through the student service with the student's own
+    # token. The service decides who the student is, not this tool.
+    response = httpx.post(
+        f"{settings.student_service_url}/students/me/saved",
+        json={"item_type": kind, "item_id": target_id},
+        headers={"Authorization": f"Bearer {ctx.token}"},
+        timeout=5.0,
+    )
 
-    if item is None:
+    if response.status_code == 201:
+        label = response.json().get("label")
+        return f"Saved '{label}' ({kind} id {target_id}) to the student's list."
+    if response.status_code == 409:
+        return f"{kind.capitalize()} id {target_id} was already in the student's saved list."
+    if response.status_code == 404:
         return (
             f"No {kind} with id {target_id} exists, so nothing was saved. "
             f"Search for {kind}s first and use an id from the results."
         )
-
-    db.add(row)
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        return f"'{label}' ({kind} id {target_id}) was already in the student's saved list."
-    return f"Saved '{label}' ({kind} id {target_id}) to the student's list."
+    return (
+        f"The tool save_job_or_event failed: student service returned "
+        f"HTTP {response.status_code}. Nothing was saved."
+    )
 
 
 TOOL_REGISTRY: dict[str, Callable[..., str]] = {

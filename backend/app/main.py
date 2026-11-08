@@ -10,9 +10,11 @@ from .jobs import router as jobs_router
 from .profile import router as profile_router
 from .student_search import router as student_search_router
 from .routers.assistant import router as assistant_router
+from .saved_items import router as saved_items_router
 
 
 VALID_SERVICES = {
+    "all",
     "student",
     "company",
     "job",
@@ -52,35 +54,30 @@ app.add_middleware(
 )
 
 
-# Student service
-if service == "student":
+if service in {"all", "student"}:
     app.include_router(auth_router)
     app.include_router(profile_router)
+    app.include_router(saved_items_router)
 
 
-# Company service
-elif service == "company":
+if service in {"all", "company"}:
     app.include_router(auth_router)
     app.include_router(student_search_router)
 
 
-# Job service
-elif service == "job":
+if service in {"all", "job"}:
     app.include_router(jobs_router)
 
 
-# Application service
-elif service == "application":
+if service in {"all", "application"}:
     app.include_router(applications_router)
 
 
-# Event service
-elif service == "event":
+if service in {"all", "event"}:
     app.include_router(events.router)
 
 
-# Assistant service
-elif service == "assistant":
+if service in {"all", "assistant"}:
     app.include_router(assistant_router)
 
 
@@ -104,3 +101,4 @@ def database_test() -> dict:
     return {
         "database": "connected",
     }
+    

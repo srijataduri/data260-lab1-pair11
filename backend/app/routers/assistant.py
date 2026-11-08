@@ -34,14 +34,15 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
-from sqlalchemy.orm import Session
 
 from ..assistant import confirm
 from ..assistant.agent import run_assistant
 from ..assistant.model_client import OllamaClient
-from ..database import get_db
-from ..dependencies import get_current_student
+from ..mongo import get_mongo
+from ..assistant.tools import ToolContext
+from ..dependencies import bearer_scheme, get_current_student
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
@@ -131,12 +132,15 @@ def _question_for(tool: str, arguments: dict[str, Any]) -> str:
 @router.post("/chat", response_model=ChatResponse)
 def chat(
     payload: ChatRequest,
-    db: Session = Depends(get_db),
-    student: Any = Depends(get_current_student),
+    student: dict = Depends(get_current_student),
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
 ) -> ChatResponse:
     # student_id comes from the verified token, never from the request body,
     # so no request can act for another student however it is phrased.
-    student_id = student.id
+    student_id = student["id"]
+    # The tools read Mongo directly; the one write tool calls the student
+    # service with this same token (Lab 2).
+    tool_ctx = ToolContext(db=get_mongo(), token=credentials.credentials)
 
     with _lock:
         conversation_id, session = _session_for(payload.conversation_id, student_id)
@@ -178,7 +182,7 @@ def chat(
                 message,
                 conversation=previous,
                 client=OllamaClient(),
-                db=db,
+                db=tool_ctx,
                 student_id=student_id,
                 auto_approve=auto_approve,
             )
@@ -219,9 +223,9 @@ def chat(
 @router.delete("/chat/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
 def end_chat(
     conversation_id: str,
-    student: Any = Depends(get_current_student),
+    student: dict = Depends(get_current_student),
 ) -> None:
     with _lock:
         session = _sessions.get(conversation_id)
-        if session is not None and session.student_id == student.id:
+        if session is not None and session.student_id == student["id"]:
             del _sessions[conversation_id]

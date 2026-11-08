@@ -29,11 +29,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from sqlalchemy.orm import Session
 
 from . import confirm, prompts
 from .model_client import ModelClient
-from .tools import TOOL_REGISTRY, TOOL_SCHEMAS
+from .tools import TOOL_REGISTRY, TOOL_SCHEMAS, ToolContext
 
 MAX_ITERATIONS = 6
 MAX_REPAIRS = 1
@@ -66,7 +65,7 @@ def run_assistant(
     conversation: list[dict[str, Any]] | None,
     *,
     client: ModelClient,
-    db: Session,
+    db: ToolContext,          # Lab 2: Mongo + the student's token (was a SQLAlchemy Session)
     student_id: int,
     system_prompt: str | None = None,
     auto_approve: bool = False,
