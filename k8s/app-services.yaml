@@ -1,0 +1,394 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: p11-student
+  namespace: p11-handshake
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: p11-student
+  template:
+    metadata:
+      labels:
+        app: p11-student
+    spec:
+      containers:
+        - name: student
+          image: 151154229906.dkr.ecr.us-west-2.amazonaws.com/p11-student:d0202f7
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 9111
+          env:
+            - name: SERVICE
+              value: student
+            - name: PORT
+              value: "9111"
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: p11-mongo-secret
+                  key: MONGO_URI
+          envFrom:
+            - configMapRef:
+                name: p11-config
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 9111
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 9111
+            initialDelaySeconds: 30
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: p11-student
+  namespace: p11-handshake
+spec:
+  selector:
+    app: p11-student
+  ports:
+    - port: 9111
+      targetPort: 9111
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: p11-company
+  namespace: p11-handshake
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: p11-company
+  template:
+    metadata:
+      labels:
+        app: p11-company
+    spec:
+      containers:
+        - name: company
+          image: 151154229906.dkr.ecr.us-west-2.amazonaws.com/p11-company:d0202f7
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 9112
+          env:
+            - name: SERVICE
+              value: company
+            - name: PORT
+              value: "9112"
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: p11-mongo-secret
+                  key: MONGO_URI
+          envFrom:
+            - configMapRef:
+                name: p11-config
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 9112
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 9112
+            initialDelaySeconds: 30
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: p11-company
+  namespace: p11-handshake
+spec:
+  selector:
+    app: p11-company
+  ports:
+    - port: 9112
+      targetPort: 9112
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: p11-job
+  namespace: p11-handshake
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: p11-job
+  template:
+    metadata:
+      labels:
+        app: p11-job
+    spec:
+      containers:
+        - name: job
+          image: 151154229906.dkr.ecr.us-west-2.amazonaws.com/p11-job:d0202f7
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 9113
+          env:
+            - name: SERVICE
+              value: job
+            - name: PORT
+              value: "9113"
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: p11-mongo-secret
+                  key: MONGO_URI
+          envFrom:
+            - configMapRef:
+                name: p11-config
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 9113
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 9113
+            initialDelaySeconds: 30
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: p11-job
+  namespace: p11-handshake
+spec:
+  selector:
+    app: p11-job
+  ports:
+    - port: 9113
+      targetPort: 9113
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: p11-application
+  namespace: p11-handshake
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: p11-application
+  template:
+    metadata:
+      labels:
+        app: p11-application
+    spec:
+      containers:
+        - name: application
+          image: 151154229906.dkr.ecr.us-west-2.amazonaws.com/p11-application:d0202f7
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 9114
+          env:
+            - name: SERVICE
+              value: application
+            - name: PORT
+              value: "9114"
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: p11-mongo-secret
+                  key: MONGO_URI
+          envFrom:
+            - configMapRef:
+                name: p11-config
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 9114
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 9114
+            initialDelaySeconds: 30
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: p11-application
+  namespace: p11-handshake
+spec:
+  selector:
+    app: p11-application
+  ports:
+    - port: 9114
+      targetPort: 9114
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: p11-event
+  namespace: p11-handshake
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: p11-event
+  template:
+    metadata:
+      labels:
+        app: p11-event
+    spec:
+      containers:
+        - name: event
+          image: 151154229906.dkr.ecr.us-west-2.amazonaws.com/p11-event:d0202f7
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 9115
+          env:
+            - name: SERVICE
+              value: event
+            - name: PORT
+              value: "9115"
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: p11-mongo-secret
+                  key: MONGO_URI
+          envFrom:
+            - configMapRef:
+                name: p11-config
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 9115
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 9115
+            initialDelaySeconds: 30
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: p11-event
+  namespace: p11-handshake
+spec:
+  selector:
+    app: p11-event
+  ports:
+    - port: 9115
+      targetPort: 9115
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: p11-assistant
+  namespace: p11-handshake
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: p11-assistant
+  template:
+    metadata:
+      labels:
+        app: p11-assistant
+    spec:
+      containers:
+        - name: assistant
+          image: 151154229906.dkr.ecr.us-west-2.amazonaws.com/p11-assistant:d0202f7
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 9116
+          env:
+            - name: SERVICE
+              value: assistant
+            - name: PORT
+              value: "9116"
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: p11-mongo-secret
+                  key: MONGO_URI
+          envFrom:
+            - configMapRef:
+                name: p11-config
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 9116
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 9116
+            initialDelaySeconds: 30
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: p11-assistant
+  namespace: p11-handshake
+spec:
+  selector:
+    app: p11-assistant
+  ports:
+    - port: 9116
+      targetPort: 9116
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: p11-frontend
+  namespace: p11-handshake
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: p11-frontend
+  template:
+    metadata:
+      labels:
+        app: p11-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: 151154229906.dkr.ecr.us-west-2.amazonaws.com/p11-frontend:lab2-k8s
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: p11-frontend
+  namespace: p11-handshake
+spec:
+  type: LoadBalancer
+  selector:
+    app: p11-frontend
+  ports:
+    - port: 80
+      targetPort: 80
