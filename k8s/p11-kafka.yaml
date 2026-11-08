@@ -86,6 +86,7 @@ spec:
     - metadata:
         name: data
       spec:
+        storageClassName: gp3
         accessModes: ["ReadWriteOnce"]
         resources:
           requests:

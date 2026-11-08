@@ -1,0 +1,46 @@
+flowchart LR
+  subgraph prod[Producers - APIs publish AFTER their MongoDB write]
+    ap[p11-application<br/>apply / withdraw]
+    co[p11-application<br/>company changes status]
+    ev[p11-event<br/>student registers]
+    jb[p11-job<br/>company posts job]
+  end
+
+  subgraph kafka[p11-kafka  -  KRaft, 1 broker, auto-create off]
+    t1[[p11.application.created<br/>p11.application.updated<br/>3 partitions, key = application id]]
+    t2[[p11.application.status_changed<br/>3 partitions]]
+    t3[[p11.event.registration_created]]
+    t4[[p11.job.created]]
+    dlq[[p11.dlq<br/>dead-letter topic]]
+  end
+
+  ap --> t1
+  co --> t2
+  ev --> t3
+  jb --> t4
+
+  subgraph cons[Workers  -  manual offset commit after the DB write]
+    aw[p11-application-worker]
+    ew[p11-event-worker]
+    jw[p11-job-worker]
+  end
+  t1 --> aw
+  t2 --> aw
+  t3 --> ew
+  t4 --> jw
+
+  db[(p11-mongo<br/>notifications, job_stats,<br/>event_stats, job_search_index,<br/>processed_events)]
+  aw --> db
+  ew --> db
+  jw --> db
+
+  aw -. "bad JSON, or<br/>3 failed attempts" .-> dlq
+  ew -.-> dlq
+  jw -.-> dlq
+
+  classDef k fill:#fff4e0,stroke:#d08a00
+  classDef w fill:#e8f4ff,stroke:#2b6cb0
+  classDef d fill:#fde8e8,stroke:#c53030
+  class t1,t2,t3,t4 k
+  class aw,ew,jw w
+  class dlq d

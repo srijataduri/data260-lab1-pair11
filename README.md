@@ -145,6 +145,60 @@ per-suite timings and all measured results.
 
 `.venv/`, `node_modules/`, `__pycache__/`, `*.db`, `uploads/` (resume
 uploads), and `.env`. Copy `.env.example` to `.env` to configure a checkout.
+## Lab 2 Part 1: Docker Commands
+
+### Build the images
+
+From the repository root:
+
+```bash
+docker build -f docker/Dockerfile.backend -t p11-backend:lab2 .
+docker build -f docker/Dockerfile.frontend -t p11-frontend:lab2 .
+
+```
+
+### Start the backend locally
+
+```bash
+docker run -d \
+  --name p11-backend-test \
+  -p 9110:9110 \
+  -e DATABASE_URL='mysql+pymysql://test:test@localhost:3306/p11_handshake' \
+  -e JWT_SECRET='temporary-local-test-secret' \
+  p11-backend:lab2
+```
+
+### Start the frontend locally
+
+```bash
+docker run -d \
+  --name p11-frontend-test \
+  -p 8080:80 \
+  p11-frontend:lab2
+```
+
+### Inspect running containers
+
+```bash
+docker ps
+docker inspect --format='{{.Name}}: {{.State.Health.Status}}' p11-backend-test
+docker inspect --format='{{.Name}}: {{.State.Health.Status}}' p11-frontend-test
+```
+
+### Test the services
+
+```bash
+curl http://localhost:9110/health
+curl -I http://localhost:8080
+```
+
+### Stop and remove the test containers
+
+```bash
+docker rm -f p11-backend-test p11-frontend-test
+```
+
+The backend and frontend Docker images include health checks so container readiness can be verified before deployment.
 
 ---
 

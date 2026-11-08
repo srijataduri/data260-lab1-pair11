@@ -12,3 +12,6 @@ uploads/
 # Word lock files, created while a .docx is open
 ~$*
 _superseded/
+
+# Kafka failure-test scratch file
+reports/lab2/kafka/.kill_event_id

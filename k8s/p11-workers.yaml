@@ -24,7 +24,7 @@ spec:
     spec:
       containers:
         - name: worker
-          image: p11-worker:latest
+          image: 151154229906.dkr.ecr.us-west-2.amazonaws.com/p11-worker:lab2-70e927b
           imagePullPolicy: IfNotPresent
           command: ["python", "-m", "backend.workers.application_worker"]
           envFrom:
@@ -52,7 +52,7 @@ spec:
     spec:
       containers:
         - name: worker
-          image: p11-worker:latest
+          image: 151154229906.dkr.ecr.us-west-2.amazonaws.com/p11-worker:lab2-70e927b
           imagePullPolicy: IfNotPresent
           command: ["python", "-m", "backend.workers.event_worker"]
           envFrom:
@@ -80,7 +80,7 @@ spec:
     spec:
       containers:
         - name: worker
-          image: p11-worker:latest
+          image: 151154229906.dkr.ecr.us-west-2.amazonaws.com/p11-worker:lab2-70e927b
           imagePullPolicy: IfNotPresent
           command: ["python", "-m", "backend.workers.job_worker"]
           envFrom:
@@ -110,7 +110,7 @@ spec:
     spec:
       containers:
         - name: worker
-          image: p11-worker:latest
+          image: 151154229906.dkr.ecr.us-west-2.amazonaws.com/p11-worker:lab2-70e927b
           imagePullPolicy: IfNotPresent
           command: ["python", "-m", "backend.workers.memory_worker"]
           envFrom:

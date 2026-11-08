@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: p11-config
+  namespace: p11-handshake
+data:
+  MONGO_DB: p11_handshake
+  KAFKA_BOOTSTRAP_SERVERS: p11-kafka:9092
+  KAFKA_TOPIC_PREFIX: p11.
+  STUDENT_SERVICE_URL: http://p11-student:9111
+  OLLAMA_BASE_URL: ""
+  OLLAMA_MODEL: qwen2.5:3b

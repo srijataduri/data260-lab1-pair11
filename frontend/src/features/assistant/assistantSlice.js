@@ -12,7 +12,8 @@
  */
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 
-const API = "http://127.0.0.1:9110";
+// Same rule as the rest of the app: absolute URL in `npm run dev`, relative behind nginx in K8s
+const API = import.meta.env.VITE_API_URL || "";
 const STORAGE_KEY = "assistant_conversation_id";
 
 function readStoredId() {

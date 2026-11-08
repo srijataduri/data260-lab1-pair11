@@ -7,7 +7,7 @@ import AssistantChat from "./AssistantChat";
 import CompanyDashboard from "./CompanyDashboard";
 import SignupForms from "./SignupForms";
 
-const API = "http://127.0.0.1:9110";
+const API = import.meta.env.VITE_API_URL || "";
 
 function App() {
   const dispatch = useDispatch();
