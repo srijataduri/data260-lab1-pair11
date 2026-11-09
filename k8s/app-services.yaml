@@ -369,7 +369,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: 151154229906.dkr.ecr.us-west-2.amazonaws.com/p11-frontend:lab2-k8s
+          image: 151154229906.dkr.ecr.us-west-2.amazonaws.com/p11-frontend:lab2-api-fix
           imagePullPolicy: Always
           ports:
             - containerPort: 80
