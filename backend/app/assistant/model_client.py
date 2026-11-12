@@ -15,8 +15,10 @@ from dataclasses import dataclass, field
 from typing import Any
 
 # Lab 2: configurable, so the same image works locally and against Ollama on AWS
-OLLAMA_URL = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/") + "/api/chat"
-DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3:4b")
+# `or`, not a get() default: the K8s ConfigMap may set OLLAMA_BASE_URL to "" (empty),
+# and get("X", default) returns "" in that case, which would give the URL "/api/chat".
+OLLAMA_URL = (os.environ.get("OLLAMA_BASE_URL") or "http://localhost:11434").rstrip("/") + "/api/chat"
+DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL") or "qwen2.5:3b"     # same model everywhere in Lab 2
 DEFAULT_TIMEOUT = 600
 
 _THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
