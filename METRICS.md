@@ -222,3 +222,165 @@ python scripts/run_chat_endpoint_e2e.py
 `ollama serve` must be running for every one of these. Start it detached —
 a closed terminal window kills it and every run fails at the first model
 call.
+
+---
+
+# METRICS — Lab 2, Pair 11
+
+Measured values for the Lab 2 container, Redux, deployment, and performance
+work. Parts 1, 4, and 5 are Srija's. Parts 2, 3, and 6 are Xu Wang's.
+
+## Pair parameters
+
+| Parameter | Value |
+| --- | --- |
+| PAIR | 11 |
+| Kubernetes namespace | `p11-handshake` |
+| AWS region | `us-west-2` |
+| Frontend gateway port | `9110` |
+| Student service port | `9111` |
+| Company service port | `9112` |
+| Job service port | `9113` |
+| Application service port | `9114` |
+| Event service port | `9115` |
+| Assistant service port | `9116` |
+
+---
+
+## Part 1 — Docker, Compose, Kubernetes, and AWS (Srija)
+
+| Metric | Value |
+| --- | --- |
+| Docker backend services | 6 |
+| Docker frontend services | 1 |
+| Kubernetes backend deployments | 6 |
+| Kubernetes frontend deployment | 1 |
+| EKS worker nodes | 3 |
+| Kubernetes namespace | `p11-handshake` |
+| Frontend gateway | Port `9110` |
+| Backend service ports | `9111`–`9116` |
+| MongoDB | Healthy |
+| Kafka | Healthy |
+| Frontend health endpoint | HTTP 200 |
+| Jobs endpoint | HTTP 200 |
+| Events endpoint | HTTP 200 |
+| Frontend LoadBalancer | Verified |
+| Persistent volumes | Bound and verified |
+
+### Part 1 testing summary
+
+Docker Compose was started successfully with MongoDB, Kafka, the workers, six
+backend services, and the frontend. The Kubernetes and EKS deployments were
+verified through the node, deployment, pod, persistent-volume, LoadBalancer,
+and end-to-end health checks.
+
+The frontend Nginx routing was tested for the jobs, events, applications,
+company profile, and assistant paths.
+
+Evidence is stored under:
+
+```text
+reports/lab2/screenshots/
+```
+
+---
+
+## Part 2 — MongoDB migration (Xu Wang)
+
+Details:
+
+---
+
+## Part 3 — Kafka, workers, and observability (Xu Wang)
+
+Details:
+
+---
+
+## Part 4 — Redux integration and DevTools (Srija)
+
+| Metric | Value |
+| --- | --- |
+| Redux store | Verified |
+| Authentication slice | Verified |
+| Jobs slice | Verified |
+| Applications slice | Verified |
+| Events slice | Verified |
+| Saved-items slice | Verified |
+| Assistant slice | Verified |
+| Redux DevTools evidence | `07-redux-devtools.png` |
+
+### Part 4 testing summary
+
+The Redux store and feature slices were verified using Redux DevTools. The
+authentication, jobs, applications, events, saved-items, and assistant state
+areas were visible in the DevTools panel.
+
+Evidence file:
+
+```text
+reports/lab2/screenshots/07-redux-devtools.png
+```
+
+---
+
+## Part 5 — JMeter performance testing (Srija)
+
+The CRUD JMeter test plan is stored at:
+
+```text
+reports/lab2/crud-load-test.jmx
+```
+
+### CRUD jobs endpoint results
+
+| Users | Samples | Average (ms) | Minimum (ms) | Maximum (ms) | Error rate | Throughput |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 100 | 119 | 56 | 1071 | 0% | 3.4/sec |
+| 200 | 200 | 64 | 56 | 100 | 0% | 6.7/sec |
+| 300 | 300 | 231 | 63 | 1569 | 0% | 10.0/sec |
+| 400 | 400 | 78 | 68 | 220 | 0% | 13.3/sec |
+| 500 | 500 | 76 | 67 | 138 | 0% | 16.6/sec |
+
+### Part 5 testing summary
+
+The jobs endpoint was tested with 100, 200, 300, 400, and 500 concurrent users.
+All five tests completed with a 0% error rate.
+
+The JMeter result screenshots are stored at:
+
+```text
+reports/lab2/screenshots/08-jmeter-100-users.png
+reports/lab2/screenshots/09-jmeter-200-users.png
+reports/lab2/screenshots/10-jmeter-300-users.png
+reports/lab2/screenshots/11-jmeter-400-users.png
+reports/lab2/screenshots/12-jmeter-500-users.png
+```
+
+---
+
+## Part 6 — AI Assistant and Ollama (Xu Wang)
+
+Details:
+
+---
+
+## Reproducing Part 1, Part 4, and Part 5 results
+
+```bash
+docker compose up -d
+
+curl -i "http://127.0.0.1:9110/health"
+curl -i "http://127.0.0.1:9110/jobs?page_size=20"
+
+cd frontend
+npm ci
+npm run build
+npm run lint
+
+cd ..
+jmeter -t reports/lab2/crud-load-test.jmx
+```
+
+The JMeter results and deployment evidence are committed under
+`reports/lab2/`.

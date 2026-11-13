@@ -250,3 +250,97 @@ tool call and arguments rather than the model's description of them. The
 composer is disabled while a confirmation is pending - allowing a new
 question would leave an unanswered write on the server for the next turn to
 resolve silently.
+
+# RUN_LOG - Pair 11 Lab 2
+#
+# Dated process log for Lab 2. Part 1, Part 4, and Part 5 entries are Srija's.
+# Part 2, Part 3, and Part 6 entries are Xu Wang's.
+#
+
+## 2026-10-28 (Srija)
+- Reviewed the Lab 2 requirements and divided the work by parts. Part 1,
+  Part 4, and Part 5 were assigned to Srija. Parts 2, 3, and 6 were assigned
+  to Xu Wang.
+
+## 2026-10-29 (Srija)
+- Reviewed the Docker, Docker Compose, Kubernetes, EKS, Redux, and JMeter
+  requirements and checked the existing Lab 1 project structure.
+
+## 2026-10-30 (Srija)
+- Built and checked the Docker images for the backend services and frontend.
+  Verified that the services used the required service names, ports, and
+  environment variables.
+
+## 2026-11-01 (Srija)
+- Started the Docker Compose stack and verified the frontend, backend
+  services, MongoDB, Kafka, and workers.
+
+## 2026-11-02 (Srija)
+- Applied the Kubernetes manifests to the `p11-handshake` namespace and
+  verified the deployments, pods, services, and persistent volumes.
+
+## 2026-11-03 (Srija)
+- Verified the EKS worker nodes and frontend LoadBalancer. Checked the health
+  endpoints for the deployed backend services.
+
+## 2026-11-05 (Srija)
+- Fixed the frontend Nginx routing for jobs, events, applications, company
+  profile routes, and assistant requests. Rebuilt the frontend image and
+  verified the Kubernetes rollout.
+
+## 2026-11-07 (Srija)
+- Reauthenticated with AWS after the session expired and verified that the
+  Student, Company, Job, Application, Event, and Assistant deployments were
+  available in EKS.
+
+## 2026-11-08 (Srija)
+- Tested the frontend API routes through the AWS LoadBalancer. The jobs and
+  events endpoints returned HTTP 200 responses.
+
+## 2026-11-09 (Srija)
+- Added and verified the Redux store and feature slices for authentication,
+  jobs, applications, events, saved items, and the assistant. Confirmed the
+  Redux state using Redux DevTools and captured the evidence screenshot.
+
+## 2026-11-09 (Srija)
+- Created the CRUD JMeter test plan for the jobs endpoint and saved it as
+  `reports/lab2/crud-load-test.jmx`.
+
+## 2026-11-10 (Srija)
+- Executed the CRUD JMeter tests with 100, 200, 300, 400, and 500 users.
+  All tests completed with a 0% error rate.
+
+## 2026-11-10 (Srija)
+- Added the JMeter result screenshots for the five user levels and committed
+  the test plan and performance evidence to the project branch.
+
+## 2026-11-11 (Srija)
+- Restarted Docker Desktop and started the local MongoDB, Kafka, backend
+  services, workers, and frontend gateway with Docker Compose.
+
+## 2026-11-11 (Srija)
+- The local student signup request initially returned HTTP 422 because the
+  request used incorrect field names. I checked the API validation response
+  and corrected the request to use `name` and `college_name`.
+
+## 2026-11-11 (Srija)
+- Verified student signup and login through the local frontend gateway.
+  Signup returned HTTP 201 and login returned HTTP 200.
+
+## 2026-11-12 (Srija)
+- Kafka failed during local startup because of a duplicate broker
+  registration and a failed log directory. I recreated only the Kafka
+  container, kept the MongoDB volume unchanged, restarted the Kafka
+  initialization container, and verified the complete Compose stack.
+
+## 2026-11-12 (Srija)
+- Created a company account and used company authentication to create
+  technical job postings through the Job service. Verified five jobs through
+  the frontend gateway with HTTP 200.
+
+## 2026-11-12 (Srija)
+- Updated the local Compose port configuration so the frontend gateway runs
+  on port 9110 and MongoDB runs on host port 27018. Committed and pushed the
+  Compose changes.
+
+## (Xu Wang)

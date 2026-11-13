@@ -272,3 +272,39 @@ anticipated - and a measurement that cannot distinguish "passed" from "never
 ran" will always report the flattering one. The guard that worked was
 cheap: make each test state the precondition for its own validity, and fail
 the test when the precondition is absent.
+
+
+---
+
+# Lab 2 AI Use
+
+## Part 1, Part 4, and Part 5 — Srija Taduri
+
+### How I used an assistant
+
+I used AI as a support tool to understand the Lab 2 requirements and
+troubleshoot errors. I made my own decisions about the changes I made.
+I personally worked on Docker, Kubernetes, AWS, Redux, and JMeter.
+
+I personally ran the commands, configured the services, completed the Redux
+and JMeter testing, reviewed the results, captured the screenshots, and
+verified the application behavior.
+
+### Incorrect output
+
+While testing student signup, the assistant initially suggested sending
+`first_name` and `last_name` in the request body. The API rejected the request
+with a 422 validation error because the required fields were actually
+`name` and `college_name`.
+
+### How I detected it
+
+I tested the request directly through the local API using cURL. The API
+returned the following validation message:
+
+```text
+Field required: name
+Field required: college_name
+
+
+## Part 2, Part 3, and Part 6 — Xu Wang
