@@ -1,0 +1,101 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1794631506013,2959,Login,200,OK,Assistant users 1-46,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2953,0,424
+1794631506016,2956,Login,200,OK,Assistant users 1-49,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2940,0,424
+1794631506016,2956,Login,200,OK,Assistant users 1-11,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2940,0,424
+1794631506016,2956,Login,200,OK,Assistant users 1-7,text,true,,531,254,50,50,http://127.0.0.1:9110/auth/student/login,2939,0,424
+1794631506016,2956,Login,200,OK,Assistant users 1-45,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2940,0,420
+1794631506013,2959,Login,200,OK,Assistant users 1-50,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2951,0,423
+1794631506014,2958,Login,200,OK,Assistant users 1-28,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2950,0,421
+1794631506013,2959,Login,200,OK,Assistant users 1-48,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2951,0,425
+1794631506016,2956,Login,200,OK,Assistant users 1-3,text,true,,531,254,50,50,http://127.0.0.1:9110/auth/student/login,2951,0,424
+1794631506016,2956,Login,200,OK,Assistant users 1-10,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2940,0,419
+1794631506016,2956,Login,200,OK,Assistant users 1-8,text,true,,531,254,50,50,http://127.0.0.1:9110/auth/student/login,2948,0,422
+1794631506016,2956,Login,200,OK,Assistant users 1-26,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2951,0,422
+1794631506014,2958,Login,200,OK,Assistant users 1-19,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2942,0,422
+1794631506016,2956,Login,200,OK,Assistant users 1-4,text,true,,531,254,50,50,http://127.0.0.1:9110/auth/student/login,2939,0,420
+1794631506016,2956,Login,200,OK,Assistant users 1-40,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2939,0,422
+1794631506016,2956,Login,200,OK,Assistant users 1-14,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2948,0,424
+1794631506014,2958,Login,200,OK,Assistant users 1-35,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2942,0,423
+1794631506013,2959,Login,200,OK,Assistant users 1-30,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2942,0,427
+1794631506013,2959,Login,200,OK,Assistant users 1-41,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2942,0,426
+1794631506016,2956,Login,200,OK,Assistant users 1-33,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2948,0,422
+1794631506016,2956,Login,200,OK,Assistant users 1-24,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2948,0,424
+1794631506013,2959,Login,200,OK,Assistant users 1-13,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2942,0,426
+1794631506015,2957,Login,200,OK,Assistant users 1-18,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2941,0,420
+1794631506014,2958,Login,200,OK,Assistant users 1-36,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2942,0,422
+1794631506016,2956,Login,200,OK,Assistant users 1-16,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2940,0,423
+1794631506015,2957,Login,200,OK,Assistant users 1-1,text,true,,531,254,50,50,http://127.0.0.1:9110/auth/student/login,2951,0,424
+1794631506014,2958,Login,200,OK,Assistant users 1-38,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2942,0,425
+1794631506013,2959,Login,200,OK,Assistant users 1-29,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,2943,0,422
+1794631506014,3003,Login,200,OK,Assistant users 1-6,text,true,,531,254,50,50,http://127.0.0.1:9110/auth/student/login,3003,0,425
+1794631506016,3002,Login,200,OK,Assistant users 1-15,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,3002,0,423
+1794631506016,3002,Login,200,OK,Assistant users 1-44,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,3002,0,423
+1794631506016,3003,Login,200,OK,Assistant users 1-34,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,3002,0,424
+1794631506013,3015,Login,200,OK,Assistant users 1-39,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,3015,0,427
+1794631506016,3012,Login,200,OK,Assistant users 1-31,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,3012,0,423
+1794631506016,3012,Login,200,OK,Assistant users 1-43,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,3012,0,420
+1794631506016,3012,Login,200,OK,Assistant users 1-23,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,3012,0,423
+1794631506016,3013,Login,200,OK,Assistant users 1-17,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,3012,0,423
+1794631506014,3019,Login,200,OK,Assistant users 1-42,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,3019,0,425
+1794631506016,3018,Login,200,OK,Assistant users 1-25,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,3018,0,423
+1794631506016,3019,Login,200,OK,Assistant users 1-20,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,3019,0,423
+1794631506013,3019,Login,200,OK,Assistant users 1-21,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,3019,0,426
+1794631506014,3018,Login,200,OK,Assistant users 1-2,text,true,,531,254,50,50,http://127.0.0.1:9110/auth/student/login,3018,0,425
+1794631506016,3019,Login,200,OK,Assistant users 1-22,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,3019,0,423
+1794631506014,3022,Login,200,OK,Assistant users 1-5,text,true,,531,254,50,50,http://127.0.0.1:9110/auth/student/login,3022,0,425
+1794631506016,3020,Login,200,OK,Assistant users 1-37,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,3020,0,423
+1794631506013,3023,Login,200,OK,Assistant users 1-27,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,3023,0,427
+1794631506015,3019,Login,200,OK,Assistant users 1-12,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,3019,0,424
+1794631506016,3020,Login,200,OK,Assistant users 1-32,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,3020,0,420
+1794631506013,3024,Login,200,OK,Assistant users 1-47,text,true,,534,254,50,50,http://127.0.0.1:9110/auth/student/login,3024,0,426
+1794631506016,3021,Login,200,OK,Assistant users 1-9,text,true,,531,254,50,50,http://127.0.0.1:9110/auth/student/login,3021,0,422
+1794631509039,10688,Assistant chat,200,OK,Assistant users 1-3,text,true,,904,450,50,50,http://127.0.0.1:9110/assistant/chat,10684,0,0
+1794631509040,29328,Assistant chat,200,OK,Assistant users 1-2,text,true,,1208,447,49,49,http://127.0.0.1:9110/assistant/chat,29316,0,0
+1794631509040,46267,Assistant chat,200,OK,Assistant users 1-27,text,true,,1208,448,48,48,http://127.0.0.1:9110/assistant/chat,46266,0,0
+1794631509039,60614,Assistant chat,200,OK,Assistant users 1-17,text,true,,1208,448,47,47,http://127.0.0.1:9110/assistant/chat,60610,0,0
+1794631509039,64060,Assistant chat,200,OK,Assistant users 1-40,text,true,,697,449,46,46,http://127.0.0.1:9110/assistant/chat,64051,0,0
+1794631509040,67394,Assistant chat,200,OK,Assistant users 1-5,text,true,,697,448,45,45,http://127.0.0.1:9110/assistant/chat,67392,0,0
+1794631509039,79009,Assistant chat,200,OK,Assistant users 1-21,text,true,,1096,452,44,44,http://127.0.0.1:9110/assistant/chat,79008,0,0
+1794631509040,94676,Assistant chat,200,OK,Assistant users 1-12,text,true,,1208,448,43,43,http://127.0.0.1:9110/assistant/chat,94675,0,0
+1794631509039,98739,Assistant chat,200,OK,Assistant users 1-10,text,true,,697,449,42,42,http://127.0.0.1:9110/assistant/chat,98737,0,0
+1794631509039,107986,Assistant chat,200,OK,Assistant users 1-8,text,true,,856,450,41,41,http://127.0.0.1:9110/assistant/chat,107982,0,0
+1794631509038,122024,Assistant chat,200,OK,Assistant users 1-9,text,true,,1239,456,40,40,http://127.0.0.1:9110/assistant/chat,122022,0,0
+1794631509038,134998,Assistant chat,200,OK,Assistant users 1-16,text,true,,1096,452,39,39,http://127.0.0.1:9110/assistant/chat,134996,0,0
+1794631509038,143821,Assistant chat,200,OK,Assistant users 1-48,text,true,,856,451,38,38,http://127.0.0.1:9110/assistant/chat,143821,0,0
+1794631509039,157608,Assistant chat,200,OK,Assistant users 1-19,text,true,,1239,457,37,37,http://127.0.0.1:9110/assistant/chat,157605,0,0
+1794631509039,167434,Assistant chat,200,OK,Assistant users 1-23,text,true,,895,451,36,36,http://127.0.0.1:9110/assistant/chat,167433,0,0
+1794631509038,181585,Assistant chat,200,OK,Assistant users 1-24,text,true,,1239,457,35,35,http://127.0.0.1:9110/assistant/chat,181584,0,0
+1794631509038,190914,Assistant chat,200,OK,Assistant users 1-13,text,true,,895,451,34,34,http://127.0.0.1:9110/assistant/chat,190904,0,0
+1794631509039,205188,Assistant chat,200,OK,Assistant users 1-34,text,true,,1239,457,33,33,http://127.0.0.1:9110/assistant/chat,205187,0,0
+1794631509040,219247,Assistant chat,200,OK,Assistant users 1-47,text,true,,1208,448,32,32,http://127.0.0.1:9110/assistant/chat,219242,0,0
+1794631509040,233187,Assistant chat,200,OK,Assistant users 1-22,text,true,,1208,448,31,31,http://127.0.0.1:9110/assistant/chat,233186,0,0
+1794631509039,242715,Assistant chat,200,OK,Assistant users 1-33,text,true,,895,451,30,30,http://127.0.0.1:9110/assistant/chat,242714,0,0
+1794631509039,256776,Assistant chat,200,OK,Assistant users 1-42,text,true,,1208,448,29,29,http://127.0.0.1:9110/assistant/chat,256771,0,0
+1794631509039,260253,Assistant chat,200,OK,Assistant users 1-30,text,true,,697,449,28,28,http://127.0.0.1:9110/assistant/chat,260253,0,0
+1794631509039,263409,Assistant chat,200,OK,Assistant users 1-25,text,true,,697,449,27,27,http://127.0.0.1:9110/assistant/chat,263409,0,0
+1794631509038,272695,Assistant chat,200,OK,Assistant users 1-28,text,true,,926,451,26,26,http://127.0.0.1:9110/assistant/chat,272695,0,0
+1794631509039,281195,Assistant chat,200,OK,Assistant users 1-43,text,true,,856,451,25,25,http://127.0.0.1:9110/assistant/chat,281194,0,0
+1794631509038,292558,Assistant chat,200,OK,Assistant users 1-11,text,true,,1096,452,24,24,http://127.0.0.1:9110/assistant/chat,292558,0,0
+1794631509039,303854,Assistant chat,200,OK,Assistant users 1-31,text,true,,1096,452,23,23,http://127.0.0.1:9110/assistant/chat,303853,0,0
+1794631509038,315027,Assistant chat,200,OK,Assistant users 1-36,text,true,,1096,452,22,22,http://127.0.0.1:9110/assistant/chat,315027,0,0
+1794631509038,324044,Assistant chat,200,OK,Assistant users 1-18,text,true,,895,451,21,21,http://127.0.0.1:9110/assistant/chat,324043,0,0
+1794631509039,337242,Assistant chat,200,OK,Assistant users 1-4,text,true,,1239,456,20,20,http://127.0.0.1:9110/assistant/chat,337241,0,0
+1794631509039,348603,Assistant chat,200,OK,Assistant users 1-26,text,true,,1096,452,19,19,http://127.0.0.1:9110/assistant/chat,348602,0,0
+1794631509040,361703,Assistant chat,200,OK,Assistant users 1-32,text,true,,1208,448,18,18,http://127.0.0.1:9110/assistant/chat,361702,0,0
+1794631509038,368314,Assistant chat,200,OK,Assistant users 1-1,text,true,,720,451,17,17,http://127.0.0.1:9110/assistant/chat,368313,0,0
+1794631509039,379713,Assistant chat,200,OK,Assistant users 1-6,text,true,,1096,451,16,16,http://127.0.0.1:9110/assistant/chat,379712,0,0
+1794631509038,382948,Assistant chat,200,OK,Assistant users 1-50,text,true,,697,449,15,15,http://127.0.0.1:9110/assistant/chat,382947,0,0
+1794631509039,386198,Assistant chat,200,OK,Assistant users 1-20,text,true,,697,449,14,14,http://127.0.0.1:9110/assistant/chat,386198,0,0
+1794631509038,389414,Assistant chat,200,OK,Assistant users 1-45,text,true,,697,449,13,13,http://127.0.0.1:9110/assistant/chat,389413,0,0
+1794631509039,402517,Assistant chat,200,OK,Assistant users 1-44,text,true,,1239,457,12,12,http://127.0.0.1:9110/assistant/chat,402516,0,0
+1794631509039,415542,Assistant chat,200,OK,Assistant users 1-49,text,true,,1239,457,11,11,http://127.0.0.1:9110/assistant/chat,415542,0,0
+1794631509039,427251,Assistant chat,200,OK,Assistant users 1-41,text,true,,1096,452,10,10,http://127.0.0.1:9110/assistant/chat,427244,0,0
+1794631509039,430473,Assistant chat,200,OK,Assistant users 1-15,text,true,,697,449,9,9,http://127.0.0.1:9110/assistant/chat,430472,0,0
+1794631509039,443473,Assistant chat,200,OK,Assistant users 1-39,text,true,,1239,457,8,8,http://127.0.0.1:9110/assistant/chat,443470,0,0
+1794631509039,456390,Assistant chat,200,OK,Assistant users 1-14,text,true,,1239,457,7,7,http://127.0.0.1:9110/assistant/chat,456388,0,0
+1794631509038,469278,Assistant chat,200,OK,Assistant users 1-29,text,true,,1239,457,6,6,http://127.0.0.1:9110/assistant/chat,469278,0,0
+1794631509038,480892,Assistant chat,200,OK,Assistant users 1-46,text,true,,1096,452,5,5,http://127.0.0.1:9110/assistant/chat,480890,0,0
+1794631509039,484326,Assistant chat,200,OK,Assistant users 1-35,text,true,,697,449,4,4,http://127.0.0.1:9110/assistant/chat,484325,0,0
+1794631509038,497189,Assistant chat,200,OK,Assistant users 1-7,text,true,,1208,447,3,3,http://127.0.0.1:9110/assistant/chat,497189,0,0
+1794631509038,505857,Assistant chat,200,OK,Assistant users 1-38,text,true,,847,451,2,2,http://127.0.0.1:9110/assistant/chat,505856,0,0
+1794631509040,518813,Assistant chat,200,OK,Assistant users 1-37,text,true,,1208,448,1,1,http://127.0.0.1:9110/assistant/chat,518813,0,0

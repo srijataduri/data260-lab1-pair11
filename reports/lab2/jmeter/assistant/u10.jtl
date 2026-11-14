@@ -1,0 +1,21 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1794631159589,890,Login,200,OK,Assistant users 1-8,text,true,,531,254,10,10,http://127.0.0.1:9110/auth/student/login,887,0,383
+1794631159589,943,Login,200,OK,Assistant users 1-7,text,true,,531,254,10,10,http://127.0.0.1:9110/auth/student/login,943,0,382
+1794631159589,966,Login,200,OK,Assistant users 1-5,text,true,,531,254,10,10,http://127.0.0.1:9110/auth/student/login,966,0,383
+1794631159589,970,Login,200,OK,Assistant users 1-2,text,true,,531,254,10,10,http://127.0.0.1:9110/auth/student/login,970,0,383
+1794631159589,978,Login,200,OK,Assistant users 1-4,text,true,,531,254,10,10,http://127.0.0.1:9110/auth/student/login,978,0,382
+1794631159589,979,Login,200,OK,Assistant users 1-10,text,true,,534,254,10,10,http://127.0.0.1:9110/auth/student/login,978,0,382
+1794631159589,992,Login,200,OK,Assistant users 1-6,text,true,,531,254,10,10,http://127.0.0.1:9110/auth/student/login,992,0,384
+1794631159589,994,Login,200,OK,Assistant users 1-9,text,true,,531,254,10,10,http://127.0.0.1:9110/auth/student/login,994,0,382
+1794631159589,995,Login,200,OK,Assistant users 1-3,text,true,,531,254,10,10,http://127.0.0.1:9110/auth/student/login,995,0,383
+1794631159589,1003,Login,200,OK,Assistant users 1-1,text,true,,531,254,10,10,http://127.0.0.1:9110/auth/student/login,1003,0,383
+1794631160592,13516,Assistant chat,200,OK,Assistant users 1-6,text,true,,1096,451,10,10,http://127.0.0.1:9110/assistant/chat,13515,0,0
+1794631160592,29951,Assistant chat,200,OK,Assistant users 1-2,text,true,,1208,447,9,9,http://127.0.0.1:9110/assistant/chat,29950,0,0
+1794631160592,49745,Assistant chat,200,OK,Assistant users 1-7,text,true,,1208,447,8,8,http://127.0.0.1:9110/assistant/chat,49743,0,0
+1794631160592,55238,Assistant chat,200,OK,Assistant users 1-10,text,true,,697,449,7,7,http://127.0.0.1:9110/assistant/chat,55236,0,0
+1794631160592,70156,Assistant chat,200,OK,Assistant users 1-9,text,true,,1239,456,6,6,http://127.0.0.1:9110/assistant/chat,70154,0,0
+1794631160592,77044,Assistant chat,200,OK,Assistant users 1-1,text,true,,720,451,5,5,http://127.0.0.1:9110/assistant/chat,77043,0,0
+1794631160592,80295,Assistant chat,200,OK,Assistant users 1-5,text,true,,697,448,4,4,http://127.0.0.1:9110/assistant/chat,80295,0,0
+1794631160592,88936,Assistant chat,200,OK,Assistant users 1-3,text,true,,847,450,3,3,http://127.0.0.1:9110/assistant/chat,88936,0,0
+1794631160592,102586,Assistant chat,200,OK,Assistant users 1-4,text,true,,1239,456,2,2,http://127.0.0.1:9110/assistant/chat,102585,0,0
+1794631160592,111854,Assistant chat,200,OK,Assistant users 1-8,text,true,,856,450,1,1,http://127.0.0.1:9110/assistant/chat,111853,0,0

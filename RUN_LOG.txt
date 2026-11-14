@@ -438,3 +438,28 @@ resolve silently.
   responses arrive one by one every ~9-13 s, first at 15.4 s. A cleaner fix
   (an asyncio lock so waiting requests hold no thread) is left as future work.
   Pre-fix files: reports/lab2/tracing/load_test_before_fix.{txt,csv}.
+
+## 2026-11-13 (Xu, evening)
+- The Lab 2 spec puts the assistant load test (5/10/20/50 users, p50/p95/p99,
+  error rate) under Part 5 JMeter, so the trace-based run alone was not
+  enough. Wrote reports/lab2/jmeter/assistant-load-test.jmx: per-user login
+  (student0001..N, token from a JSON extractor), a Synchronizing Timer so all
+  users start together, POST /assistant/chat, a 20-minute response timeout and
+  an assertion that the answer is not empty. run_assistant_jmeter.sh runs the
+  four levels in non-GUI mode with an HTML dashboard each; jmeter_summary.py
+  reads statistics.json.
+- 2-user trial: 4 samples, 0 errors. Full run 20:38-20:53:
+    users  avg s  p50 s  p95 s  p99 s  req/min  errors
+        5   24.5   20.8   50.3   50.3     5.96      0%
+       10   67.9   73.6  111.9  111.9     5.36      0%
+       20  120.3  122.0  212.6  212.7     5.64      0%
+       50  274.3  276.9  501.1  518.8     5.78      0%
+  Agrees with the trace-based run (flat ~6 req/min, latency proportional to
+  users). Run locally: through the AWS load balancer (60 s idle timeout) and
+  nginx (300 s for /assistant) queued requests would be cut off.
+- Merged Srija's branch (Redux slices, CRUD JMeter, final-report.md, docs) into
+  main; conflicts in README, METRICS, RUN_LOG, AI_USE, App.css, store.js and
+  assistantSlice.js resolved by keeping both sides. Her Compose change moved
+  MongoDB to host port 27018, so the backend default MONGO_URI was changed to
+  match.
+

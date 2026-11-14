@@ -1,0 +1,50 @@
+{
+  "Assistant chat" : {
+    "transaction" : "Assistant chat",
+    "sampleCount" : 20,
+    "errorCount" : 0,
+    "errorPct" : 0.0,
+    "meanResTime" : 120332.75,
+    "medianResTime" : 121976.0,
+    "minResTime" : 13474.0,
+    "maxResTime" : 212746.0,
+    "pct1ResTime" : 208423.50000000003,
+    "pct2ResTime" : 212576.2,
+    "pct3ResTime" : 212746.0,
+    "throughput" : 0.09400881802713094,
+    "receivedKBytesPerSec" : 0.09292551328814642,
+    "sentKBytesPerSec" : 0.041399684071615914
+  },
+  "Total" : {
+    "transaction" : "Total",
+    "sampleCount" : 40,
+    "errorCount" : 0,
+    "errorPct" : 0.0,
+    "meanResTime" : 60882.700000000004,
+    "medianResTime" : 7461.5,
+    "minResTime" : 1427.0,
+    "maxResTime" : 212746.0,
+    "pct1ResTime" : 195295.59999999998,
+    "pct2ResTime" : 208886.74999999997,
+    "pct3ResTime" : 212746.0,
+    "throughput" : 0.18672044215400702,
+    "receivedKBytesPerSec" : 0.14084720461993055,
+    "sentKBytesPerSec" : 0.06427176547679066
+  },
+  "Login" : {
+    "transaction" : "Login",
+    "sampleCount" : 20,
+    "errorCount" : 0,
+    "errorPct" : 0.0,
+    "meanResTime" : 1432.6499999999999,
+    "medianResTime" : 1431.5,
+    "minResTime" : 1427.0,
+    "maxResTime" : 1449.0,
+    "pct1ResTime" : 1446.7,
+    "pct2ResTime" : 1448.95,
+    "pct3ResTime" : 1449.0,
+    "throughput" : 13.802622498274673,
+    "receivedKBytesPerSec" : 7.179655150103519,
+    "sentKBytesPerSec" : 3.423697377501725
+  }
+}

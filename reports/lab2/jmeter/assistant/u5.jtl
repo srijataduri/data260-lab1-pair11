@@ -1,0 +1,11 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1794631098770,1287,Login,200,OK,Assistant users 1-1,text,true,,531,254,5,5,http://127.0.0.1:9110/auth/student/login,1276,0,707
+1794631098770,1287,Login,200,OK,Assistant users 1-2,text,true,,531,254,5,5,http://127.0.0.1:9110/auth/student/login,1275,0,707
+1794631098771,1286,Login,200,OK,Assistant users 1-3,text,true,,531,254,5,5,http://127.0.0.1:9110/auth/student/login,1274,0,706
+1794631098770,1287,Login,200,OK,Assistant users 1-4,text,true,,531,254,5,5,http://127.0.0.1:9110/auth/student/login,1276,0,707
+1794631098771,1286,Login,200,OK,Assistant users 1-5,text,true,,531,254,5,5,http://127.0.0.1:9110/auth/student/login,1275,0,706
+1794631100106,6162,Assistant chat,200,OK,Assistant users 1-1,text,true,,720,451,5,5,http://127.0.0.1:9110/assistant/chat,6161,0,0
+1794631100106,10365,Assistant chat,200,OK,Assistant users 1-5,text,true,,697,448,4,4,http://127.0.0.1:9110/assistant/chat,10364,0,0
+1794631100106,20782,Assistant chat,200,OK,Assistant users 1-3,text,true,,904,450,3,3,http://127.0.0.1:9110/assistant/chat,20782,0,0
+1794631100106,35002,Assistant chat,200,OK,Assistant users 1-2,text,true,,1208,447,2,2,http://127.0.0.1:9110/assistant/chat,35001,0,0
+1794631100106,50332,Assistant chat,200,OK,Assistant users 1-4,text,true,,1239,456,1,1,http://127.0.0.1:9110/assistant/chat,50332,0,0

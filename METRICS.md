@@ -425,6 +425,22 @@ End-to-end: mean 9.0 s, p50 9.8 s, p95 14.1 s.
 Model inference dominates. With concurrent users, queue_wait on the single-model lock becomes the next bottleneck (confirmed by the load test below).
 Evidence: `reports/lab2/tracing/` (latency_50.txt, trace_success.json, trace_failed.json, trace_kafka.json).
 
+## Part 5 (assistant endpoint) — JMeter load test (Xu)
+
+Run: 2026-11-13 20:38–20:53, `bash reports/lab2/jmeter/run_assistant_jmeter.sh` (plan `reports/lab2/jmeter/assistant-load-test.jmx`).
+Local stack (uvicorn :9110, MongoDB, qwen2.5:3b on the M1 GPU). Each user logs in as its own student, then a Synchronizing Timer releases all users at once; one chat request each.
+
+| Users | Requests | Error rate | Average s | p50 s | p95 s | p99 s | Req/min |
+|---|---|---|---|---|---|---|---|
+| 5 | 5 | 0% | 24.5 | 20.8 | 50.3 | 50.3 | 5.96 |
+| 10 | 10 | 0% | 67.9 | 73.6 | 111.9 | 111.9 | 5.36 |
+| 20 | 20 | 0% | 120.3 | 122.0 | 212.6 | 212.7 | 5.64 |
+| 50 | 50 | 0% | 274.3 | 276.9 | 501.1 | 518.8 | 5.78 |
+
+Same picture as the trace-based run below: no errors, flat throughput (~5.4–6.0 req/min), latency proportional to users.
+Run locally, not through the AWS load balancer, whose 60 s idle timeout (and nginx's 300 s `/assistant` timeout) would cut off queued requests.
+Evidence: `reports/lab2/jmeter/assistant/` (assistant_summary.txt, one .jtl and one HTML dashboard per level).
+
 ## Part 5 (assistant endpoint) — load test with per-stage breakdown (Xu)
 
 Run: 2026-11-13, `python -m backend.trace_analysis load`. N students start together, one request each, local Ollama (Low Power Mode off, on AC power).

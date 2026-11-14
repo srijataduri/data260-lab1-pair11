@@ -1,0 +1,8 @@
+Pair 11 | Lab 2 Part 5 | JMeter assistant load test (POST /assistant/chat) against 127.0.0.1:9110
+users start together (Synchronizing Timer), 1 request each; error = non-2xx, timeout, or empty answer
+
+users  reqs   err%   avg s   p50 s   p95 s   p99 s  req/min
+    5     5    0.0    24.5    20.8    50.3    50.3     5.96
+   10    10    0.0    67.9    73.6   111.9   111.9     5.36
+   20    20    0.0   120.3   122.0   212.6   212.7     5.64
+   50    50    0.0   274.3   276.9   501.1   518.8     5.78
