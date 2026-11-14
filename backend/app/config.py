@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     database_url: str = ""
 
     # MongoDB is the main application database.
-    mongo_uri: str = "mongodb://localhost:27017"
+    mongo_uri: str = "mongodb://localhost:27018"   # docker-compose.infra.yml maps p11-mongo to host port 27018
     mongo_db: str = "p11_handshake"
 
     # Assistant saves items through the student service.

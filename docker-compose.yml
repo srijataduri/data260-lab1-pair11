@@ -212,7 +212,7 @@ services:
     image: p11-frontend:lab2-compose
     container_name: p11-frontend
     ports:
-      - "8080:80"
+      - "9110:80"
     depends_on:
       - p11-student
       - p11-company

@@ -12,7 +12,7 @@ services:
     image: mongo:7.0
     container_name: p11-mongo
     ports:
-      - "27017:27017"          # Mac -> localhost:27017 (migration script, uvicorn on the host)
+      - "27018:27017"          # Mac -> localhost:27018 (migration script, uvicorn on the host)
     volumes:
       - p11_mongo_data:/data/db
     healthcheck:

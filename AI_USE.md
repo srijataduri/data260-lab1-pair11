@@ -273,11 +273,43 @@ ran" will always report the flattering one. The guard that worked was
 cheap: make each test state the precondition for its own validity, and fail
 the test when the precondition is absent.
 
+
 ---
 
-# Lab 2, Parts 2, 3 and 6 - Xu Wang
+# Lab 2 AI Use
 
-## How I used an assistant
+## Part 1, Part 4, and Part 5 — Srija Taduri
+
+### How I used an assistant
+
+I used AI as a support tool to understand the Lab 2 requirements and
+troubleshoot errors. I made my own decisions about the changes I made.
+I personally worked on Docker, Kubernetes, AWS, Redux, and JMeter.
+
+I personally ran the commands, configured the services, completed the Redux
+and JMeter testing, reviewed the results, captured the screenshots, and
+verified the application behavior.
+
+### Incorrect output
+
+While testing student signup, the assistant initially suggested sending
+`first_name` and `last_name` in the request body. The API rejected the request
+with a 422 validation error because the required fields were actually
+`name` and `college_name`.
+
+### How I detected it
+
+I tested the request directly through the local API using cURL. The API
+returned the following validation message:
+
+```text
+Field required: name
+Field required: college_name
+```
+
+## Part 2, Part 3, and Part 6 — Xu Wang
+
+### How I used an assistant
 
 I used Claude for most of the implementation in Lab 2, in a fixed loop: the
 assistant proposed a design with options, I chose (sync pymongo over motor,
@@ -292,7 +324,7 @@ below are the ones that did not crash. Three of them were in supporting
 code rather than the feature itself - a test script, an evaluator, a
 config default - which is the same lesson as Lab 1 entry 5, learned again.
 
-## Incorrect output 1: a failure test that never sent its message
+### Incorrect output 1: a failure test that never sent its message
 
 **What the assistant produced.** `backend/workers/failure_tests.py kill`, the
 script for Kafka failure case 2. It built an event envelope, saved its
@@ -320,7 +352,7 @@ expected LAG 1 -> restart -> LAG 0 sequence. (RUN_LOG, 2026-11-07.)
 instead of their effects can pass while doing nothing. The check that
 mattered was on the other side of the system - the worker's log.
 
-## Incorrect output 2: an evaluator with the opposite convention
+### Incorrect output 2: an evaluator with the opposite convention
 
 **What the assistant produced.** `backend/memory_report.py`, which compares a
 consolidation run with the seed's answer key. For each duplicate group it
@@ -346,7 +378,7 @@ gave the true picture: 11/20 groups merged, no facts lost, 1/3 contradictions.
 rules. When the evaluator and the code disagree about a convention, the
 report describes the disagreement, not the code.
 
-## Incorrect output 3: two consolidation designs that the answer key rejected
+### Incorrect output 3: two consolidation designs that the answer key rejected
 
 **What the assistant produced.** v1 asked qwen2.5:3b to list all duplicate
 groups and contradictions of a category as one JSON object. v2, the
@@ -374,7 +406,7 @@ remaining errors are documented in the report rather than tuned away.
 the wrong things. The answer key is what made the difference between "passed"
 and "correct" visible.
 
-## Incorrect output 4: a configuration default that did not apply
+### Incorrect output 4: a configuration default that did not apply
 
 **What the assistant produced.** In `model_client.py`:
 

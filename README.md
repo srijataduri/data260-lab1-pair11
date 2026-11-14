@@ -145,60 +145,161 @@ per-suite timings and all measured results.
 
 `.venv/`, `node_modules/`, `__pycache__/`, `*.db`, `uploads/` (resume
 uploads), and `.env`. Copy `.env.example` to `.env` to configure a checkout.
-## Lab 2 Part 1: Docker Commands
 
-### Build the images
 
-From the repository root:
+---
+
+# DATA 260 Lab 2 — Pair 11
+
+Lab 2 extends the Handshake platform into containerized services with Docker,
+Docker Compose, Kubernetes, Amazon EKS, MongoDB, Kafka, Redux, and JMeter
+performance testing.
+
+| Part | Area | Owner |
+| --- | --- | --- |
+| Part 1 | Docker, Compose, Kubernetes, and AWS | Srija Taduri |
+| Part 2 | MongoDB migration | Xu Wang |
+| Part 3 | Kafka, workers, and observability | Xu Wang |
+| Part 4 | Redux integration and DevTools | Srija Taduri |
+| Part 5 | JMeter performance testing | Srija Taduri |
+| Part 6 | AI Assistant and Ollama | Xu Wang |
+
+## Lab 2 parameters
+
+| Parameter | Value |
+| --- | --- |
+| Kubernetes namespace | `p11-handshake` |
+| Frontend gateway | `9110` |
+| Student service | `9111` |
+| Company service | `9112` |
+| Job service | `9113` |
+| Application service | `9114` |
+| Event service | `9115` |
+| Assistant service | `9116` |
+| AWS region | `us-west-2` |
+
+## Part 1 — Docker, Compose, Kubernetes, and AWS
+
+Srija Taduri completed the containerization and deployment work for the
+platform. Docker images were built for the backend services and frontend.
+Docker Compose was used to run the local services, including MongoDB, Kafka,
+the workers, the six backend services, and the frontend.
+
+The services were also deployed to the `p11-handshake` Kubernetes namespace in
+Amazon EKS. Persistent volumes, service health checks, frontend routing, and
+the frontend LoadBalancer were verified.
+
+Evidence is stored under `reports/lab2/screenshots/`:
+
+| Screenshot | Evidence |
+| --- | --- |
+| `01-eks-nodes.png` | EKS worker nodes |
+| `02-k8s-deployments.png` | Kubernetes deployments |
+| `03-loadbalancer.png` | Frontend LoadBalancer |
+| `04-persistent-volumes.png` | Persistent volumes |
+| `05-docker-compose.png` | Docker Compose services |
+| `06-end-to-end-health.png` | End-to-end health checks |
+
+## Part 2 — MongoDB migration
+
+Xu Wang
+
+Details:
+
+## Part 3 — Kafka, workers, and observability
+
+Xu Wang
+
+Details:
+
+## Part 4 — Redux integration and DevTools
+
+Srija Taduri integrated Redux state management for the platform features. The
+Redux store includes state for authentication, jobs, applications, events,
+saved items, and the assistant.
+
+The Redux state was verified using Redux DevTools. The evidence is stored in:
+
+```text
+reports/lab2/screenshots/07-redux-devtools.png
+
+## Part 5 — JMeter performance testing
+
+Srija Taduri created a CRUD JMeter test plan for the jobs endpoint. The test
+plan is stored at:
+
+```text
+reports/lab2/crud-load-test.jmx
+
+The test was executed with 100, 200, 300, 400, and 500 concurrent users.
+
+| Concurrent users | Error rate |
+| ---: | ---: |
+| 100 | 0% |
+| 200 | 0% |
+| 300 | 0% |
+| 400 | 0% |
+| 500 | 0% |
+
+The JMeter result screenshots are:
+
+```text
+reports/lab2/screenshots/08-jmeter-100-users.png
+reports/lab2/screenshots/09-jmeter-200-users.png
+reports/lab2/screenshots/10-jmeter-300-users.png
+reports/lab2/screenshots/11-jmeter-400-users.png
+reports/lab2/screenshots/12-jmeter-500-users.png
+
+## Part 6 — AI Assistant and Ollama
+
+Xu Wang
+
+Details:
+
+## Lab 2 local testing
+
+Start the local services with:
 
 ```bash
-docker build -f docker/Dockerfile.backend -t p11-backend:lab2 .
-docker build -f docker/Dockerfile.frontend -t p11-frontend:lab2 .
+docker compose up -d
 
+The local frontend gateway is available at:
+
+```text
+http://127.0.0.1:9110
 ```
 
-### Start the backend locally
+The frontend development server runs at:
 
-```bash
-docker run -d \
-  --name p11-backend-test \
-  -p 9110:9110 \
-  -e DATABASE_URL='mysql+pymysql://test:test@localhost:3306/p11_handshake' \
-  -e JWT_SECRET='temporary-local-test-secret' \
-  p11-backend:lab2
+```text
+http://localhost:5173
 ```
 
-### Start the frontend locally
+The API services provide separate Swagger documentation:
 
-```bash
-docker run -d \
-  --name p11-frontend-test \
-  -p 8080:80 \
-  p11-frontend:lab2
-```
+| Service | Swagger URL |
+| --- | --- |
+| Student | `http://127.0.0.1:9111/docs` |
+| Company | `http://127.0.0.1:9112/docs` |
+| Job | `http://127.0.0.1:9113/docs` |
+| Application | `http://127.0.0.1:9114/docs` |
+| Event | `http://127.0.0.1:9115/docs` |
+| Assistant | `http://127.0.0.1:9116/docs` |
 
-### Inspect running containers
+The frontend uses the gateway to route requests to the appropriate backend
+service.
 
-```bash
-docker ps
-docker inspect --format='{{.Name}}: {{.State.Health.Status}}' p11-backend-test
-docker inspect --format='{{.Name}}: {{.State.Health.Status}}' p11-frontend-test
-```
+## Lab 2 verification
 
-### Test the services
+The following verification was completed for Srija Taduri’s parts:
 
-```bash
-curl http://localhost:9110/health
-curl -I http://localhost:8080
-```
-
-### Stop and remove the test containers
-
-```bash
-docker rm -f p11-backend-test p11-frontend-test
-```
-
-The backend and frontend Docker images include health checks so container readiness can be verified before deployment.
+- Docker Compose services started successfully.
+- MongoDB and Kafka became healthy.
+- Backend service health checks returned successful responses.
+- Frontend login was tested.
+- Technical jobs were created and displayed through the jobs API.
+- Redux state was verified using Redux DevTools.
+- CRUD JMeter tests completed with 0% errors.
 
 ---
 
@@ -210,7 +311,7 @@ AWS deployment are in Srija's section.
 ## Local infrastructure
 
 ```bash
-docker compose -f docker-compose.infra.yml up -d   # p11-mongo :27017, p11-kafka :19092, creates the 7 topics
+docker compose -f docker-compose.infra.yml up -d   # p11-mongo :27018, p11-kafka :19092, creates the 7 topics
 pip install -r requirements.txt
 python -m backend.migrate_mysql_to_mongo           # one-off: Lab 1 MySQL -> MongoDB (needs DATABASE_URL in .env)
 OLLAMA_MODEL=qwen2.5:3b uvicorn backend.app.main:app --port 9110
