@@ -248,6 +248,7 @@ python -m backend.compaction_demo               # token counts, /compact, recall
 python -m backend.trace_analysis latency        # 50 requests, latency by stage -> reports/lab2/tracing/
 python -m backend.trace_analysis kafka          # one trace through API -> Kafka -> memory worker
 python -m backend.trace_analysis failed         # run with Ollama stopped -> one failed trace
+python -m backend.trace_analysis load           # 5/10/20/50 concurrent users: p50/p95/p99, error rate -> load_test.txt
 ```
 
 Chat commands handled without the model: `/memory`, `/memory consolidate`, `/compact`.
