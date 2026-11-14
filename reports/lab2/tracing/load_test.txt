@@ -1,0 +1,20 @@
+Xu Wang | DATA 260 Lab 2 | assistant load test (POST /assistant/chat, model qwen2.5:3b on the local Ollama, 1 request(s) per user, users start together)
+error = exception/timeout, non-200 status, or empty answer; percentiles are nearest-rank (p99 = slowest request when n < 100)
+queue s = mean wait on the assistant lock; model s = mean model inference per request
+
+users  reqs   err%   p50 s   p95 s   p99 s  queue s  model s  req/min
+    5     5    0.0    35.6    54.0    54.0     24.8     10.7     5.56
+   10    10    0.0    31.9    87.9    87.9     31.2      8.8     6.82
+   20    20    0.0    85.9   169.2   182.1     80.2      9.1     6.59
+   50    50    0.0   214.1   438.5   463.2    216.6      9.2     6.48
+
+50-user run before the thread-pool fix (AnyIO default 40 threads; see backend/app/main.py):
+   50    50    0.0   213.8   435.3   460.9    211.7      9.2     6.51
+Same p50/p99, but answers 3-11 were computed by ~16-38 s and then all sent at 95.8 s:
+every worker thread was blocked on the assistant lock, so finished requests waited
+for a thread to validate and send the response. After raising the limit to 200,
+responses arrive one by one every ~9-13 s (first at 15.4 s instead of 51.1 s).
+
+Takeaways: 0% errors at every level; throughput is flat at ~6.5 req/min because one
+model serves one request at a time (global assistant lock); latency grows linearly
+with users and >95% of it is queue_wait, while model inference stays ~9 s per request.

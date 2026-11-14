@@ -280,3 +280,73 @@ resolve silently.
   retried 3 times with 0.5 s / 1 s backoff and then sent to p11.dlq
   (attempts 3, LookupError). The normal event after them was processed OK,
   so the pipeline continued after the failed messages were isolated.
+
+## 2026-11-12 (Xu)
+- Ollama model host on AWS (my own account, since the EKS cluster is in
+  Srija's). EKS nodes are t3.medium (4 GB), too small to also hold the model,
+  so the model needs its own EC2 instance.
+- GPU first: Service Quotas showed "Running On-Demand G and VT instances" = 0
+  in us-west-2. Requested 4 vCPUs; while pending, went with CPU (standard
+  on-demand quota = 32 vCPUs).
+- c7i.4xlarge was refused: "not eligible under the Free Plan". The account
+  was on AWS's Free plan; upgraded to the paid plan (the $100 credits still
+  apply), set a budget alert, and enabled termination protection.
+- The first instance ended up in us-east-1 (its Elastic IP 52.4.130.193 gave it
+  away; the instance metadata confirmed the region). Released the Elastic IP,
+  terminated it and relaunched in us-west-2, where the GPU quota request and
+  the EKS cluster are.
+- The security group's "My IP" source filled in my IPv6 address with /32. The
+  instance has only IPv4, so SSH would not have matched, and an IPv6 /32 is a
+  whole provider block. Replaced it with my IPv4 /32 (curl -4 ifconfig.me).
+- Instance: c7i.4xlarge, Ubuntu 22.04, 30 GB gp3, Elastic IP 32.188.243.5 (so
+  OLLAMA_BASE_URL survives stop/start), shutdown behavior Stop, and
+  `sudo shutdown -h +180` at every login. Ollama via the install script,
+  systemd override OLLAMA_HOST=0.0.0.0:11434 and OLLAMA_KEEP_ALIVE=24h,
+  model qwen2.5:3b.
+- Checks: `ollama run --verbose` -> prompt eval 146 tok/s, eval 29 tok/s.
+  `curl :11434/api/tags` from my laptop timed out until port 11434 was added
+  to the security group (my IPv4 only, temporary). Then my local uvicorn with
+  OLLAMA_BASE_URL=http://32.188.243.5:11434 answered "Find internships in
+  Sunnyvale" in 32.2 s (about 9 s on the M1 laptop): on CPU, reading the
+  ~3,000-token prompt dominates.
+- Open: allow port 11434 only from the EKS node IPs (waiting for Srija's
+  `kubectl get nodes -o wide`), set OLLAMA_BASE_URL in p11-config, then remove
+  the temporary laptop rule.
+
+## 2026-11-13 (Xu)
+- EKS status: Srija's AWS account is active again and she can reach the
+  cluster, but the nodes show NotReady (likely stopped while the account was
+  suspended); she is troubleshooting. Backup plan: ask the TA whether the EKS
+  screenshots (reports/lab2/screenshots/) can serve as the AWS evidence with
+  the live demo on the local Compose stack.
+- Assistant load test: added `python -m backend.trace_analysis load
+  [LEVELS] [ROUNDS]`. N students (student0001..N) start together behind a
+  barrier, one request each in a new conversation. Error = exception/timeout,
+  non-200, or empty answer; nearest-rank p50/p95/p99; queue and model time
+  taken from each request's trace.
+- First trial (2 users) was far too slow: 61.6 s of model time per request
+  vs ~9 s before. `ollama ps` showed 100% GPU, but `ollama run --verbose`
+  gave only 12.7-16.6 tok/s. Cause: macOS Low Power Mode was on
+  (`pmset -g` lowpowermode 1, kernel_task 57% CPU), plus four containers
+  from other projects and a local mysqld. Turned Low Power Mode off on AC
+  power, stopped the extra containers and mysqld: 28.8 tok/s again, and the
+  2-user trial dropped to 18 s of model time per request (about 3.4x faster).
+- Results (local Ollama, qwen2.5:3b, 0% errors at every level):
+    users  p50 s  p95 s  p99 s  queue s  model s  req/min
+        5   35.6   54.0   54.0     24.8     10.7     5.56
+       10   31.9   87.9   87.9     31.2      8.8     6.82
+       20   85.9  169.2  182.1     80.2      9.1     6.59
+       50  214.1  438.5  463.2    216.6      9.2     6.48
+  Throughput stays at ~6.5 req/min because the global assistant lock lets
+  one request use the model at a time; latency grows linearly with users and
+  is >95% queue_wait. Model inference stays ~9 s per request.
+- Bug found at 50 users: nine requests returned at exactly 95.8 s (within
+  12 ms of each other), and the first one took 51.1 s. Their traces showed
+  the work finished at 16-38 s, then ~60-80 s with no span. Cause: sync
+  FastAPI endpoints, their dependencies and response validation each need a
+  thread from AnyIO's pool (default 40). All 40 were blocked on the assistant
+  lock, so finished answers could not get a thread to be sent. Fix: a startup
+  hook in backend/app/main.py raises the limit to 200. Re-run at 50 users:
+  responses arrive one by one every ~9-13 s, first at 15.4 s. A cleaner fix
+  (an asyncio lock so waiting requests hold no thread) is left as future work.
+  Pre-fix files: reports/lab2/tracing/load_test_before_fix.{txt,csv}.

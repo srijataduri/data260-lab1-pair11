@@ -1,0 +1,9 @@
+Xu Wang | DATA 260 Lab 2 | assistant load test (POST /assistant/chat, model qwen2.5:3b on the local Ollama, 1 request(s) per user, users start together)
+error = exception/timeout, non-200 status, or empty answer; percentiles are nearest-rank (p99 = slowest request when n < 100)
+queue s = mean wait on the assistant lock; model s = mean model inference per request
+
+users  reqs   err%   p50 s   p95 s   p99 s  queue s  model s  req/min
+    5     5    0.0    35.6    54.0    54.0     24.8     10.7     5.56
+   10    10    0.0    31.9    87.9    87.9     31.2      8.8     6.82
+   20    20    0.0    85.9   169.2   182.1     80.2      9.1     6.59
+   50    50    0.0   213.8   435.3   460.9    211.7      9.2     6.51

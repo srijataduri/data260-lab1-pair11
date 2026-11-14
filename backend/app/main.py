@@ -65,6 +65,18 @@ async def trace_requests(request, call_next):
 
 
 @app.on_event("startup")
+async def _thread_pool_size() -> None:
+    """Lab 2, Part 6 (load test): sync endpoints, their dependencies and the
+    response validation each need a worker thread, and AnyIO allows only 40.
+    At 50 concurrent assistant users every thread was held by a request
+    waiting on the assistant lock, so finished answers waited up to ~80 s for
+    a free thread before they could be sent. 200 threads covers the load test."""
+    import anyio.to_thread
+
+    anyio.to_thread.current_default_thread_limiter().total_tokens = 200
+
+
+@app.on_event("startup")
 def _mongo_setup() -> None:
     """Lab 2: create indexes (incl. TTL for sessions/conversations) and seed assistant rules."""
     from .assistant.memory import ensure_rules

@@ -123,7 +123,7 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: p11-kafka:9092
       KAFKA_TOPIC_PREFIX: p11.
       STUDENT_SERVICE_URL: http://p11-student:9111
-      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}   # the Mac's own Ollama; override to use the AWS host
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
     depends_on:
       p11-mongo:
@@ -197,7 +197,7 @@ services:
       MONGO_DB: p11_handshake
       KAFKA_BOOTSTRAP_SERVERS: p11-kafka:9092
       KAFKA_TOPIC_PREFIX: p11.
-      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}   # the Mac's own Ollama; override to use the AWS host
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
     depends_on:
       p11-mongo:

@@ -278,8 +278,29 @@ End-to-end: mean 9.0 s, p50 9.8 s, p95 14.1 s.
 | queue_wait | 0.0 | 0.0% |
 | http_call | 0.0 | 0.0% |
 
-Model inference dominates. With concurrent users, queue_wait on the single-model lock becomes the next bottleneck.
+Model inference dominates. With concurrent users, queue_wait on the single-model lock becomes the next bottleneck (confirmed by the load test below).
 Evidence: `reports/lab2/tracing/` (latency_50.txt, trace_success.json, trace_failed.json, trace_kafka.json).
+
+## Part 6 — assistant load test (concurrent users)
+
+Run: 2026-11-13, `python -m backend.trace_analysis load`. N students start together, one request each, local Ollama (Low Power Mode off, on AC power).
+
+| Users | Requests | Error rate | p50 s | p95 s | p99 s | Mean queue wait s | Mean model s | Req/min |
+|---|---|---|---|---|---|---|---|---|
+| 5 | 5 | 0% | 35.6 | 54.0 | 54.0 | 24.8 | 10.7 | 5.56 |
+| 10 | 10 | 0% | 31.9 | 87.9 | 87.9 | 31.2 | 8.8 | 6.82 |
+| 20 | 20 | 0% | 85.9 | 169.2 | 182.1 | 80.2 | 9.1 | 6.59 |
+| 50 | 50 | 0% | **214.1** | **438.5** | **463.2** | 216.6 | 9.2 | 6.48 |
+
+Percentiles are nearest-rank (with n < 100, p99 is the slowest request). Throughput is flat at ~6.5 req/min:
+the assistant lock lets one request use the model at a time, so latency grows linearly with users and is > 95% queue wait,
+while model inference stays ~9 s per request.
+
+Bug found and fixed at 50 users: AnyIO's default pool of 40 threads was fully blocked on the assistant lock, so
+finished answers waited for a thread to be sent (nine returned together at 95.8 s; first response 51.1 s).
+Raising the limit to 200 (`backend/app/main.py`) restored one-by-one responses (first at 15.4 s).
+Low Power Mode (found during the trial run) made model inference ~3.4x slower (61.6 s vs 18 s per request).
+Evidence: `reports/lab2/tracing/load_test.txt`, `load_test.csv`, `load_test_before_fix.*`.
 
 ## Part 6 — agent harness
 

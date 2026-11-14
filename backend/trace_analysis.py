@@ -3,11 +3,15 @@
     python -m backend.trace_analysis latency [N] [CONCURRENCY]   # default 50 requests, 1 at a time
     python -m backend.trace_analysis failed     # run with Ollama STOPPED -> one failed trace
     python -m backend.trace_analysis kafka      # /memory consolidate -> trace through Kafka + worker
+    python -m backend.trace_analysis load [5,10,20,50] [ROUNDS]   # concurrent users, p50/p95/p99, errors
 
-Writes reports/lab2/tracing/: latency_50.txt, trace_success.json, trace_failed.json, trace_kafka.json
+Writes reports/lab2/tracing/: latency_50.txt, trace_success.json, trace_failed.json, trace_kafka.json,
+load_test.txt, load_test.csv
 """
 
+import csv
 import json
+import threading
 import statistics
 import sys
 import time
@@ -137,6 +141,108 @@ def kafka() -> None:
     print(f"\n(saved {OUT / 'trace_kafka.json'})")
 
 
+def pct(values: list[float], p: float) -> float:
+    """Nearest-rank percentile (with few samples, p99 is the slowest request)."""
+    ordered = sorted(values)
+    rank = max(1, -(-len(ordered) * p // 100))
+    return ordered[int(rank) - 1]
+
+
+def student_login(client: httpx.Client, number: int) -> dict:
+    r = client.post("/auth/student/login", json={"email": f"student{number:04d}@pair11.test",
+                                                  "password": "StudentPass123"})
+    r.raise_for_status()
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+def load(levels: list[int], rounds: int) -> None:
+    """N students start at the same moment (a barrier), each sends ROUNDS
+    assistant requests in a new conversation. A request counts as an error if
+    it raises (timeout, connection), returns non-200, or returns no answer."""
+    client = httpx.Client(base_url=API, timeout=httpx.Timeout(1200, connect=10),
+                          limits=httpx.Limits(max_connections=200, max_keepalive_connections=200))
+    print(f"Xu Wang | DATA 260 Lab 2 | assistant load test, levels {levels}, {rounds} request(s) per user",
+          flush=True)
+    rows, detail = [], []
+    for users in levels:
+        headers = [student_login(client, i + 1) for i in range(users)]
+        barrier = threading.Barrier(users)
+        results: list[dict] = []
+        lock = threading.Lock()
+
+        def user(i: int) -> None:
+            barrier.wait()
+            for r in range(rounds):
+                prompt = PROMPTS[(i + r) % len(PROMPTS)]
+                t0 = time.perf_counter()
+                rec = {"users": users, "user": i + 1, "prompt": prompt, "status": "exception",
+                       "ms": 0.0, "trace_id": "", "error": ""}
+                try:
+                    resp = client.post("/assistant/chat", json={"message": prompt}, headers=headers[i])
+                    rec["status"] = resp.status_code
+                    rec["trace_id"] = resp.headers.get("x-trace-id", "")
+                    if resp.status_code != 200:
+                        rec["error"] = resp.text[:120]
+                    elif not resp.json().get("answer", "").strip():
+                        rec["error"] = "empty answer"
+                except Exception as exc:                      # timeout, connection refused, ...
+                    rec["error"] = type(exc).__name__
+                rec["ms"] = (time.perf_counter() - t0) * 1000
+                with lock:
+                    results.append(rec)
+                    print(f"  [{users:>2} users] {len(results):>3}/{users * rounds} "
+                          f"{rec['status']} {rec['ms'] / 1000:6.1f}s {rec['error']}", flush=True)
+
+        start = time.perf_counter()
+        with ThreadPoolExecutor(max_workers=users) as pool:
+            list(pool.map(user, range(users)))
+        wall = time.perf_counter() - start
+
+        time.sleep(1)
+        lat = [r["ms"] for r in results]
+        errors = [r for r in results if r["error"]]
+        waits, infer = [], []
+        for r in results:
+            t = load_trace(r["trace_id"]) if r["trace_id"] else None
+            if t:
+                b = breakdown(t)
+                waits.append(b["queue_wait"])
+                infer.append(b["model_inference"])
+        rows.append({
+            "users": users, "requests": len(results), "errors": len(errors),
+            "error_rate_%": round(100 * len(errors) / len(results), 1),
+            "p50_s": round(pct(lat, 50) / 1000, 1), "p95_s": round(pct(lat, 95) / 1000, 1),
+            "p99_s": round(pct(lat, 99) / 1000, 1), "max_s": round(max(lat) / 1000, 1),
+            "mean_queue_wait_s": round(statistics.mean(waits) / 1000, 1) if waits else 0.0,
+            "mean_inference_s": round(statistics.mean(infer) / 1000, 1) if infer else 0.0,
+            "throughput_req_per_min": round(60 * len(results) / wall, 2),
+        })
+        detail += results
+        print(f"  -> {rows[-1]}\n", flush=True)
+        time.sleep(5)
+
+    header = (f"{'users':>5}{'reqs':>6}{'err%':>7}{'p50 s':>8}{'p95 s':>8}{'p99 s':>8}"
+              f"{'queue s':>9}{'model s':>9}{'req/min':>9}")
+    lines = [f"Xu Wang | DATA 260 Lab 2 | assistant load test (POST /assistant/chat, model qwen2.5:3b "
+             f"on the local Ollama, {rounds} request(s) per user, users start together)",
+             "error = exception/timeout, non-200 status, or empty answer; "
+             "percentiles are nearest-rank (p99 = slowest request when n < 100)",
+             "queue s = mean wait on the assistant lock; model s = mean model inference per request",
+             "", header]
+    for r in rows:
+        lines.append(f"{r['users']:>5}{r['requests']:>6}{r['error_rate_%']:>7.1f}{r['p50_s']:>8.1f}"
+                     f"{r['p95_s']:>8.1f}{r['p99_s']:>8.1f}{r['mean_queue_wait_s']:>9.1f}"
+                     f"{r['mean_inference_s']:>9.1f}{r['throughput_req_per_min']:>9.2f}")
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "load_test.txt").write_text("\n".join(lines) + "\n")
+    with open(OUT / "load_test.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(detail[0].keys()))
+        w.writeheader()
+        w.writerows(detail)
+    print("\n" + "\n".join(lines))
+    print(f"\n(saved {OUT / 'load_test.txt'} and {OUT / 'load_test.csv'})")
+
+
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "latency"
     if mode == "latency":
@@ -145,5 +251,8 @@ if __name__ == "__main__":
         failed()
     elif mode == "kafka":
         kafka()
+    elif mode == "load":
+        levels = [int(x) for x in sys.argv[2].split(",")] if len(sys.argv) > 2 else [5, 10, 20, 50]
+        load(levels, int(sys.argv[3]) if len(sys.argv) > 3 else 1)
     else:
         sys.exit(__doc__)

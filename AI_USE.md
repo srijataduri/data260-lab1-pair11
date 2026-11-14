@@ -272,3 +272,127 @@ anticipated - and a measurement that cannot distinguish "passed" from "never
 ran" will always report the flattering one. The guard that worked was
 cheap: make each test state the precondition for its own validity, and fail
 the test when the precondition is absent.
+
+---
+
+# Lab 2, Parts 2, 3 and 6 - Xu Wang
+
+## How I used an assistant
+
+I used Claude for most of the implementation in Lab 2, in a fixed loop: the
+assistant proposed a design with options, I chose (sync pymongo over motor,
+integer ids over ObjectIds, reads-from-Mongo / writes-through-the-student-
+service for the assistant tools, a withdraw endpoint as the producer of
+`application.updated`, the v2 and v3 consolidation redesigns, a paid AWS plan
+for the model host), I draft the code and the assistant debug for me one file at a time, and I ran every step on my machine and pasted the output back. Every number in METRICS.m
+and the report comes from a run I made, not from the assistant.
+
+That loop catches crashes quickly and silent errors slowly. The four entries
+below are the ones that did not crash. Three of them were in supporting
+code rather than the feature itself - a test script, an evaluator, a
+config default - which is the same lesson as Lab 1 entry 5, learned again.
+
+## Incorrect output 1: a failure test that never sent its message
+
+**What the assistant produced.** `backend/workers/failure_tests.py kill`, the
+script for Kafka failure case 2. It built an event envelope, saved its
+event_id for the later check, printed `published event_id=... key=1`, and
+exited. It never called `send()`.
+
+**Why it was wrong.** The worker was waiting in slow mode for a message that
+never came, so there was nothing to kill mid-processing. The script's own
+output said "published", and the producer helper it used did not check
+delivery either: `producer.flush(5)` returns the number of undelivered
+messages, and that return value was ignored.
+
+**How I detected it.** The worker never printed its `processing... kill me
+now` line. I ran the test twice, restarted the worker, and reported that the
+operation "had no effect" before the missing call was found by reading the
+`kill()` function against the `duplicate()` function next to it.
+
+**How I fixed it.** Added the `send()` call, made `send()` exit with an error
+when `flush()` reports an undelivered message, and replaced the fixed
+`sleep(4)` before each database check with polling that says "is
+application_worker running?" when nothing arrives. The re-run produced the
+expected LAG 1 -> restart -> LAG 0 sequence. (RUN_LOG, 2026-11-07.)
+
+**Takeaway.** A test script that reports its own actions ("published")
+instead of their effects can pass while doing nothing. The check that
+mattered was on the other side of the system - the worker's log.
+
+## Incorrect output 2: an evaluator with the opposite convention
+
+**What the assistant produced.** `backend/memory_report.py`, which compares a
+consolidation run with the seed's answer key. For each duplicate group it
+assumed the *oldest* entry was the one that should survive.
+
+**Why it was wrong.** The worker keeps the *newest* entry of a duplicate
+group, by design. So every correct merge was reported as a failure: the
+first report listed 14 "WRONGLY REMOVED" facts, each one removed in favour of
+a newer copy of the same sentence. Read at face value, the consolidation
+looked destructive when it was not.
+
+**How I detected it.** The "wrong" removals listed their reason and the entry
+that was kept - "Has used Docker." removed because of "Has used Docker." That
+cannot be a lost fact.
+
+**How I fixed it.** The evaluation now works by group: a fact plus its
+duplicates is one group, and it is correct when exactly one member is left,
+whichever one it is. It also reports merges *between* different facts and
+whether the newer side of each contradiction won. Re-scoring the same run
+gave the true picture: 11/20 groups merged, no facts lost, 1/3 contradictions.
+
+**Takeaway.** An evaluator is only as good as its model of the system's
+rules. When the evaluator and the code disagree about a convention, the
+report describes the disagreement, not the code.
+
+## Incorrect output 3: two consolidation designs that the answer key rejected
+
+**What the assistant produced.** v1 asked qwen2.5:3b to list all duplicate
+groups and contradictions of a category as one JSON object. v2, the
+assistant's fix, asked about one candidate pair at a time (SAME / CONTRADICT /
+DIFFERENT) and deleted the older entry of any CONTRADICT pair.
+
+**Why it was wrong.** v1: 62 -> 47 entries (the target was < 40). The model
+wrote valid JSON plus a stray `}` (the whole preference category was
+skipped), cited an id from another category, and grouped unrelated facts.
+v2 reached 32 entries, but 5 of its 6 CONTRADICT labels were false, and a
+contradiction deletes a fact: "Has no Java experience" and the last copy of
+the Sunnyvale preference were lost.
+
+**How I detected it.** The seed was designed with an answer key
+(`seed_key.json`) that the model never sees, so each run could be scored line
+by line instead of judged by its entry count. v2 would have passed on count
+alone.
+
+**How I fixed it.** v3 keeps v2's pairwise SAME (reliable: 20/20 groups) and
+requires a second, narrower YES/NO question before any CONTRADICT deletes
+anything. Result: 62 -> 36, nothing lost, 2/3 contradictions resolved; the
+remaining errors are documented in the report rather than tuned away.
+
+**Takeaway.** A count-based target ("below 40") is easy to meet by deleting
+the wrong things. The answer key is what made the difference between "passed"
+and "correct" visible.
+
+## Incorrect output 4: a configuration default that did not apply
+
+**What the assistant produced.** In `model_client.py`:
+
+    OLLAMA_URL = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434") + "/api/chat"
+
+**Why it was wrong.** The Kubernetes ConfigMap defines `OLLAMA_BASE_URL: ""`
+until the model host exists. `get(key, default)` only uses the default when
+the variable is *missing*; an empty string is returned as-is, so the URL
+became `/api/chat` - not localhost, not anything.
+
+**How I detected it.** My partner, reading the deployed manifests, noted that
+the empty value "falls back to localhost inside the pod". Checking that claim
+against the code showed it did not fall back at all.
+
+**How I fixed it.** `os.environ.get("OLLAMA_BASE_URL") or "http://localhost:11434"`,
+so empty and missing behave the same; the code default model was also aligned
+with the ConfigMap (qwen2.5:3b).
+
+**Takeaway.** Configuration code is tested on the developer's machine, where
+the variable is either set properly or absent. The third state - present but
+empty - only exists in the deployment.
