@@ -200,17 +200,13 @@ Evidence is stored under `reports/lab2/screenshots/`:
 | `05-docker-compose.png` | Docker Compose services |
 | `06-end-to-end-health.png` | End-to-end health checks |
 
-## Part 2 — MongoDB migration
+## Part 2 — Kafka and workers
 
-Xu Wang
+Xu Wang. Run instructions are in "Lab 2 — Xu's parts" below.
 
-Details:
+## Part 3 — MongoDB migration and memory
 
-## Part 3 — Kafka, workers, and observability
-
-Xu Wang
-
-Details:
+Xu Wang. Run instructions are in "Lab 2 — Xu's parts" below.
 
 ## Part 4 — Redux integration and DevTools
 
@@ -222,6 +218,7 @@ The Redux state was verified using Redux DevTools. The evidence is stored in:
 
 ```text
 reports/lab2/screenshots/07-redux-devtools.png
+```
 
 ## Part 5 — JMeter performance testing
 
@@ -230,6 +227,7 @@ plan is stored at:
 
 ```text
 reports/lab2/crud-load-test.jmx
+```
 
 The test was executed with 100, 200, 300, 400, and 500 concurrent users.
 
@@ -249,19 +247,59 @@ reports/lab2/screenshots/09-jmeter-200-users.png
 reports/lab2/screenshots/10-jmeter-300-users.png
 reports/lab2/screenshots/11-jmeter-400-users.png
 reports/lab2/screenshots/12-jmeter-500-users.png
+```
 
 ## Part 6 — AI Assistant and Ollama
 
-Xu Wang
+Xu Wang. Run instructions, the harness command and the tracing commands are
+in "Lab 2 — Xu's parts" below. The assistant JMeter test (Part 5, 5/10/20/50
+users) is `bash reports/lab2/jmeter/run_assistant_jmeter.sh`.
 
-Details:
+## Accessing the AWS deployment
+
+The deployment runs on the EKS cluster `p11-eks` (region `us-west-2`,
+namespace `p11-handshake`). The AI model runs separately on the EC2 instance
+`p11-ollama` (Ollama, qwen2.5:3b, port 11434), which only accepts the EKS node
+IPs; `OLLAMA_BASE_URL` in `k8s/config.yaml` points to its Elastic IP. AWS
+credentials are configured locally with `aws configure` and are never committed.
+
+```bash
+# connect kubectl to the cluster
+aws eks update-kubeconfig --region us-west-2 --name p11-eks
+kubectl get nodes -o wide
+kubectl -n p11-handshake get pods,svc
+
+# the public endpoint is the EXTERNAL-IP of the frontend LoadBalancer
+kubectl -n p11-handshake get svc p11-frontend
+curl -i http://a9534570518cb4f79aa5aa6885e653fa-738518996.us-west-2.elb.amazonaws.com/health
+```
+
+Open the same address in a browser and log in with a seeded account
+(`student0001@pair11.test` / `StudentPass123`). The assistant answers only
+while the `p11-ollama` instance is running.
+
+To save cost between demos, scale the node group down and back up
+(nothing is deleted):
+
+```bash
+eksctl scale nodegroup --cluster p11-eks --name p11-ng --nodes 0 --nodes-min 0
+eksctl scale nodegroup --cluster p11-eks --name p11-ng --nodes 3 --nodes-max 3
+```
+
+The MongoDB connection string is in the Secret `p11-mongo-secret`, created once
+with kubectl (see the comment in `k8s/p11-mongo.yaml`).
 
 ## Lab 2 local testing
 
-Start the local services with:
+Build, start, inspect and stop the local stack:
 
 ```bash
-docker compose up -d
+docker compose build              # build the six service images, the worker image and the frontend
+docker compose up -d              # start everything (MongoDB, Kafka, workers, services, frontend)
+docker compose ps                 # check that every container is running / healthy
+docker compose logs -f p11-worker-application   # follow one service's log
+docker compose down               # stop and remove the containers (data volumes are kept)
+```
 
 The local frontend gateway is available at:
 

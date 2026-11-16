@@ -311,13 +311,15 @@ Field required: college_name
 
 ### How I used an assistant
 
-I used Claude for most of the implementation in Lab 2, in a fixed loop: the
+I used Claude to help me understand the requirements in detail. The
 assistant proposed a design with options, I chose (sync pymongo over motor,
 integer ids over ObjectIds, reads-from-Mongo / writes-through-the-student-
 service for the assistant tools, a withdraw endpoint as the producer of
 `application.updated`, the v2 and v3 consolidation redesigns, a paid AWS plan
-for the model host), I draft the code and the assistant debug for me one file at a time, and I ran every step on my machine and pasted the output back. Every number in METRICS.m
-and the report comes from a run I made, not from the assistant.
+for the model host), I drafted the code and the assistant debugged it with me one
+file at a time, and I ran every step on my machine and pasted the output back.
+Every number in METRICS.md and the report comes from a run I made, not from the assistant.
+Claude also helped me format our final report.
 
 That loop catches crashes quickly and silent errors slowly. The four entries
 below are the ones that did not crash. Three of them were in supporting
