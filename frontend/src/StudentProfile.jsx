@@ -2,23 +2,26 @@ import { useEffect, useState } from "react";
 
 const API = import.meta.env.VITE_API_URL || "";
 
-function StudentProfile({ onUnauthorized }) {
-  const [profile, setProfile] = useState({
-    name: "",
-    college_name: "",
-    city: "",
-    state: "",
-    country: "",
-    career_objective: "",
-    degree: "",
-    major: "",
-    graduation_year: "",
-    cgpa: "",
-    experience: "",
-    phone: "",
-    skillset: "",
-  });
+const emptyProfile = {
+  name: "",
+  college_name: "",
+  city: "",
+  state: "",
+  country: "",
+  career_objective: "",
+  degree: "",
+  major: "",
+  graduation_year: "",
+  cgpa: "",
+  experience: "",
+  phone: "",
+  skillset: "",
+};
 
+function StudentProfile({ onUnauthorized }) {
+  const [profile, setProfile] = useState(emptyProfile);
+  const [draftProfile, setDraftProfile] = useState(emptyProfile);
+  const [isEditing, setIsEditing] = useState(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -44,14 +47,30 @@ function StudentProfile({ onUnauthorized }) {
       return;
     }
 
-    setProfile(await response.json());
+    const data = await response.json();
+    setProfile(data);
+    setDraftProfile(data);
   }
 
   function updateField(event) {
-    setProfile((currentProfile) => ({
+    const { name, value } = event.target;
+
+    setDraftProfile((currentProfile) => ({
       ...currentProfile,
-      [event.target.name]: event.target.value,
+      [name]: value,
     }));
+  }
+
+  function startEditing() {
+    setDraftProfile(profile);
+    setMessage("");
+    setIsEditing(true);
+  }
+
+  function cancelEditing() {
+    setDraftProfile(profile);
+    setMessage("");
+    setIsEditing(false);
   }
 
   async function saveProfile(event) {
@@ -67,11 +86,11 @@ function StudentProfile({ onUnauthorized }) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        ...profile,
-        graduation_year: profile.graduation_year
-          ? Number(profile.graduation_year)
+        ...draftProfile,
+        graduation_year: draftProfile.graduation_year
+          ? Number(draftProfile.graduation_year)
           : null,
-        cgpa: profile.cgpa ? Number(profile.cgpa) : null,
+        cgpa: draftProfile.cgpa ? Number(draftProfile.cgpa) : null,
       }),
     });
 
@@ -88,124 +107,166 @@ function StudentProfile({ onUnauthorized }) {
     }
 
     setProfile(data);
+    setDraftProfile(data);
+    setIsEditing(false);
     setMessage("Profile updated successfully.");
+  }
+
+  function displayValue(value) {
+    return value || "Not provided";
+  }
+
+  function renderField(label, name, type = "text") {
+    return (
+      <label className="profile-edit-field">
+        {label}
+        <input
+          name={name}
+          type={type}
+          value={draftProfile[name] || ""}
+          onChange={updateField}
+        />
+      </label>
+    );
   }
 
   return (
     <section className="profile-section">
-      <div className="profile-heading">
-        <p className="eyebrow">Student account</p>
-        <h2>My Student Profile</h2>
-        <p className="profile-intro">
-          Keep your information updated so companies can find the right match.
-        </p>
+      <div className="profile-heading profile-heading-row">
+        <div>
+          <p className="eyebrow">Student account</p>
+          <h2>My Student Profile</h2>
+          <p className="profile-intro">
+            View your information and update it whenever needed.
+          </p>
+        </div>
+
+        {!isEditing && (
+          <button
+            type="button"
+            className="profile-edit-button"
+            onClick={startEditing}
+          >
+            Edit Profile
+          </button>
+        )}
       </div>
 
-      <form className="profile-form" onSubmit={saveProfile}>
-        <label>
-          Name
-          <input name="name" value={profile.name || ""} onChange={updateField} />
-        </label>
+      {!isEditing ? (
+        <div className="profile-card">
+          <div className="profile-card-header">
+            <div className="profile-avatar">
+              {(profile.name || "S").charAt(0).toUpperCase()}
+            </div>
 
-        <label>
-          College name
-          <input
-            name="college_name"
-            value={profile.college_name || ""}
-            onChange={updateField}
-          />
-        </label>
+            <div>
+              <h3>{displayValue(profile.name)}</h3>
+              <p>{displayValue(profile.college_name)}</p>
+            </div>
+          </div>
 
-        <label>
-          City
-          <input name="city" value={profile.city || ""} onChange={updateField} />
-        </label>
+          <div className="profile-details-grid">
+            <div className="profile-detail">
+              <span>Location</span>
+              <strong>
+                {[profile.city, profile.state, profile.country]
+                  .filter(Boolean)
+                  .join(", ") || "Not provided"}
+              </strong>
+            </div>
 
-        <label>
-          State
-          <input name="state" value={profile.state || ""} onChange={updateField} />
-        </label>
+            <div className="profile-detail">
+              <span>Degree</span>
+              <strong>{displayValue(profile.degree)}</strong>
+            </div>
 
-        <label>
-          Country
-          <input
-            name="country"
-            value={profile.country || ""}
-            onChange={updateField}
-          />
-        </label>
+            <div className="profile-detail">
+              <span>Major</span>
+              <strong>{displayValue(profile.major)}</strong>
+            </div>
 
-        <label>
-          Degree
-          <input name="degree" value={profile.degree || ""} onChange={updateField} />
-        </label>
+            <div className="profile-detail">
+              <span>Graduation year</span>
+              <strong>{displayValue(profile.graduation_year)}</strong>
+            </div>
 
-        <label>
-          Major
-          <input name="major" value={profile.major || ""} onChange={updateField} />
-        </label>
+            <div className="profile-detail">
+              <span>CGPA</span>
+              <strong>{displayValue(profile.cgpa)}</strong>
+            </div>
 
-        <label>
-          Graduation year
-          <input
-            name="graduation_year"
-            type="number"
-            value={profile.graduation_year || ""}
-            onChange={updateField}
-          />
-        </label>
+            <div className="profile-detail">
+              <span>Phone</span>
+              <strong>{displayValue(profile.phone)}</strong>
+            </div>
 
-        <label>
-          CGPA
-          <input
-            name="cgpa"
-            type="number"
-            step="0.01"
-            min="0"
-            max="4"
-            value={profile.cgpa || ""}
-            onChange={updateField}
-          />
-        </label>
+            <div className="profile-detail">
+              <span>Skills</span>
+              <strong>{displayValue(profile.skillset)}</strong>
+            </div>
+          </div>
 
-        <label>
-          Phone
-          <input name="phone" value={profile.phone || ""} onChange={updateField} />
-        </label>
+          <div className="profile-long-details">
+            <div>
+              <span>Career objective</span>
+              <p>{displayValue(profile.career_objective)}</p>
+            </div>
 
-        <label>
-          Skills
-          <input
-            name="skillset"
-            value={profile.skillset || ""}
-            onChange={updateField}
-          />
-        </label>
+            <div>
+              <span>Experience</span>
+              <p>{displayValue(profile.experience)}</p>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <form className="profile-form profile-edit-card" onSubmit={saveProfile}>
+          {renderField("Name", "name")}
+          {renderField("College name", "college_name")}
+          {renderField("City", "city")}
+          {renderField("State", "state")}
+          {renderField("Country", "country")}
+          {renderField("Degree", "degree")}
+          {renderField("Major", "major")}
+          {renderField("Graduation year", "graduation_year", "number")}
+          {renderField("CGPA", "cgpa", "number")}
+          {renderField("Phone", "phone")}
+          {renderField("Skills", "skillset")}
 
-        <label className="profile-wide-field">
-          Career objective
-          <textarea
-            name="career_objective"
-            value={profile.career_objective || ""}
-            onChange={updateField}
-            rows="4"
-          />
-        </label>
+          <label className="profile-wide-field">
+            Career objective
+            <textarea
+              name="career_objective"
+              value={draftProfile.career_objective || ""}
+              onChange={updateField}
+              rows="4"
+            />
+          </label>
 
-        <label className="profile-wide-field">
-          Experience
-          <textarea
-            name="experience"
-            value={profile.experience || ""}
-            onChange={updateField}
-            rows="4"
-          />
-        </label>
+          <label className="profile-wide-field">
+            Experience
+            <textarea
+              name="experience"
+              value={draftProfile.experience || ""}
+              onChange={updateField}
+              rows="4"
+            />
+          </label>
 
-        <button type="submit" className="primary-button profile-save-button">
-          Save Profile
-        </button>
-      </form>
+          <div className="profile-form-actions">
+            <button
+              type="button"
+              className="profile-cancel-button"
+              onClick={cancelEditing}
+            >
+              Cancel
+            </button>
+
+            <button type="submit" className="primary-button">
+              Save Changes
+            </button>
+          </div>
+        </form>
+      )}
 
       {message && <p className="profile-message">{message}</p>}
     </section>
