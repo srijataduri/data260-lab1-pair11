@@ -2026,3 +2026,9 @@ h3 {
     flex-direction: column-reverse;
   }
 }
+
+.profile-field-hint {
+  color: var(--hs-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
